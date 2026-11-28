@@ -1,0 +1,11 @@
+{
+  "name": "wishtales",
+  "description": "WishTales dev: Apple/Google sign-in, RevenueCat, push, speech, photos, links",
+  "except": ["store", "web", "photos"],
+  "keep": [
+    "com.apple.akd",
+    "com.apple.corespeechd",
+    "com.apple.assistant_service",
+    "com.apple.siri.context.service"
+  ]
+}

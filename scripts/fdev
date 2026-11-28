@@ -1,0 +1,40 @@
+#!/bin/sh
+# fdev: one shared flutter session (you, simutil plugins and the agent all use the same state)
+set -eu
+
+STATE="${FDEV_STATE:-/tmp/flutter-dev}"
+PID="$STATE/pid" LOG="$STATE/log" DEV="$STATE/device" DIR="$STATE/project"
+mkdir -p "$STATE"
+
+die() { echo "fdev: $*" >&2; exit 1; }
+alive() { [ -s "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
+device() { [ -n "${1:-}" ] && echo "$1" || { [ -s "$DEV" ] && cat "$DEV"; } || die "no device: pass one or run 'fdev use <id>'"; }
+signal() { alive || die "no running app (fdev run)"; kill "-$1" "$(cat "$PID")"; echo "$2"; }
+
+case "${1:-status}" in
+  use)
+    [ -n "${2:-}" ] || die "usage: fdev use <device-id>"
+    printf '%s' "$2" > "$DEV"
+    printf '%s' "$2" | pbcopy 2>/dev/null || true
+    echo "agent device: $2 (copied)" ;;
+  run)
+    alive && die "already running (pid $(cat "$PID")); fdev stop first"
+    [ -f pubspec.yaml ] || die "not a flutter project: run from the folder with pubspec.yaml"
+    id=$(device "${2:-}"); printf '%s' "$id" > "$DEV"; pwd > "$DIR"
+    rm -f "$PID"
+    nohup flutter run -d "$id" --pid-file "$PID" < /dev/null > "$LOG" 2>&1 &
+    echo "starting on $id (logs: fdev logs -f)" ;;
+  reload)  signal USR1 "hot reload sent" ;;
+  restart) signal USR2 "hot restart sent" ;;
+  stop)
+    alive && kill "$(cat "$PID")" && echo "stopped" || echo "not running"
+    rm -f "$PID" ;;
+  logs)
+    [ -f "$LOG" ] || die "no log yet"
+    [ "${2:-}" = "-f" ] && exec tail -f "$LOG" || tail -n "${2:-40}" "$LOG" ;;
+  status)
+    echo "device:  $( [ -s "$DEV" ] && cat "$DEV" || echo none)"
+    echo "project: $( [ -s "$DIR" ] && cat "$DIR" || echo none)"
+    alive && echo "app:     running (pid $(cat "$PID"))" || echo "app:     stopped" ;;
+  *) echo "usage: fdev use <id> | run [id] | reload | restart | stop | logs [-f|N] | status" ;;
+esac

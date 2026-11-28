@@ -2,6 +2,25 @@
 let
   # live symlink into the repo (not a read-only store copy), so apps can write and edits apply without rebuild
   link = path: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${path}";
+  homeDir = config.home.homeDirectory;
+
+  # daemon-only flags live here, so manual `aria2c URL` runs stay plain
+  aria2Daemon = pkgs.writeShellScript "aria2-daemon" ''
+    cfg="${homeDir}/.config/aria2"
+    state="${homeDir}/.local/state/aria2"
+    /bin/mkdir -p "$cfg" "$state"
+    # secret is generated once, never enters git or the nix store
+    if [ ! -s "$cfg/secret" ]; then
+      (umask 077; /usr/bin/openssl rand -hex 24 > "$cfg/secret")
+    fi
+    /usr/bin/touch "$state/session"
+    exec ${pkgs.aria2}/bin/aria2c \
+      --conf-path="$cfg/aria2.conf" \
+      --enable-rpc --rpc-listen-port=6800 --rpc-allow-origin-all \
+      --rpc-secret="$(/bin/cat "$cfg/secret")" \
+      --input-file="$state/session" --save-session="$state/session" \
+      --save-session-interval=60
+  '';
 in {
   home.stateVersion = "25.11";
 
@@ -34,6 +53,7 @@ in {
     ".local/bin/hgo".source = link "scripts/hgo";
     ".local/bin/hnew".source = link "scripts/hnew";
     ".local/bin/msg".source = link "scripts/msg";
+    ".local/bin/fdev".source = link "scripts/fdev";
   };
 
   # imperative steps; each is guarded so repeat rebuilds are no-ops
@@ -81,6 +101,32 @@ in {
           || echo "opencode-native install failed (offline?)"
       fi
     '';
+  };
+
+  # shared by manual runs and the daemon
+  programs.aria2 = {
+    enable = true;
+    settings = {
+      dir = "${homeDir}/Downloads";
+      continue = true;
+      max-connection-per-server = 16;
+      split = 16;
+      min-split-size = "1M";
+      max-concurrent-downloads = 5;
+      file-allocation = "none"; # APFS doesn't need preallocation
+    };
+  };
+
+  launchd.agents.aria2 = {
+    enable = true;
+    config = {
+      ProgramArguments = [ "${aria2Daemon}" ];
+      RunAtLoad = true;
+      KeepAlive = true;
+      ProcessType = "Background";
+      StandardOutPath = "/tmp/aria2.log";
+      StandardErrorPath = "/tmp/aria2.log";
+    };
   };
 
   # on-demand light VM; mutableSettings lets colima write state, rebuild re-forces these values

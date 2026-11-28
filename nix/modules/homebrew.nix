@@ -46,6 +46,8 @@
       # shadows /usr/bin/trash; reads native ~/.Trash for macos-trash.yazi
       "walavave/tap/trash-cli"
       "melqtx/tap/tork"
+      # slims iOS sims (~4 GB -> ~1 GB); profile in simslim/wishtales.json
+      "mobai-app/tap/simslim"
     ];
     taps = [
       { name = "dart-lang/dart"; trusted = true; }
@@ -60,6 +62,7 @@
       { name = "whyyor/tap"; trusted = true; }
       { name = "walavave/tap"; trusted = true; }
       { name = "melqtx/tap"; trusted = true; }
+      { name = "mobai-app/tap"; trusted = true; }
     ];
     casks = [
       "claude-code@latest"

@@ -9,16 +9,18 @@
     darwin-custom-icons.url = "github:ryanccn/nix-darwin-custom-icons";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+    opengh.url = "github:leohenon/opengh";
+    opengh.inputs.nixpkgs.follows = "nixpkgs";
     # nix-homebrew.url = "git+https://github.com/zhaofengli/nix-homebrew?ref=refs/pull/71/merge";
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, nix-homebrew, darwin-custom-icons, home-manager }:
+  outputs = inputs@{ self, nix-darwin, nixpkgs, nix-homebrew, darwin-custom-icons, home-manager, opengh }:
   let
     # the only machine-specific values; flakes eval purely, so these can't be auto-detected
     user = "whyyor";
     home = "/Users/${user}";
     dotfiles = "${home}/Configration";
-    vars = { inherit user home dotfiles; };
+    vars = { inherit user home dotfiles inputs; };
   in
   {
     # Build darwin flake using:

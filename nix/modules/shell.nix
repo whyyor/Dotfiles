@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ pkgs, home, ... }: {
   # nix-darwin defaults EDITOR to nano; yazi/git/crontab all follow $EDITOR
   environment.variables.EDITOR = "nvim";
 
@@ -6,8 +6,11 @@
   environment.etc."rea/ghidra".source = "${pkgs.ghidra}/lib/ghidra";
   environment.etc."rea/jdk21".source = "${pkgs.openjdk21.home}";
 
+  # Android SDK from Android Studio; emulator binary isn't on PATH by default
+  environment.variables.ANDROID_HOME = "${home}/Library/Android/sdk";
+
   # bun global installs land in ~/.bun/bin, absent from PATH by default
-  environment.systemPath = pkgs.lib.mkOrder 1100 [ "$HOME/.bun/bin" ];
+  environment.systemPath = pkgs.lib.mkOrder 1100 [ "$HOME/.bun/bin" "$HOME/Library/Android/sdk/emulator" ];
 
   # yt helpers + herdr rename hook + oc aliases land in /etc/zshrc; ~/.zshrc definitions would override these
   # (not environment.shellAliases: nix-darwin puts those in /etc/zprofile, so `exec zsh` would lose them)

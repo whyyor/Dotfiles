@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ pkgs, inputs, ... }: {
   nixpkgs.config.allowUnfree = true;
 
   # List packages installed in system profile. To search by name, run:
@@ -23,6 +23,7 @@
     pkgs.herdr
     pkgs.ghidra
     pkgs.matcha
+    inputs.opengh.packages.${pkgs.stdenv.hostPlatform.system}.opengh
   ];
 
   fonts.packages = [
