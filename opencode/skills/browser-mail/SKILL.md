@@ -1,6 +1,6 @@
 ---
 name: browser-mail
-description: Use when the user wants to check, read, search, triage, or reply to email (Outlook / Office 365 / Gmail) or do anything in a logged-in web app. Uses the browse MCP, which drives the user's real Chrome with their logins. Covers the single named `mail` tab, origin-locking, composing formatted emails (HTML pasted into Outlook compose), and the rule to ALWAYS confirm the final draft with the user before sending.
+description: Use when the user wants to check, read, search, triage, or reply to email (Outlook / Office 365 / Gmail) or do anything in a logged-in web app. Uses the browse MCP (ALWAYS, never the outlook MCP tools), which drives the user's real browser with their logins. Covers the single named `mail` tab, origin-locking, composing formatted emails (HTML pasted into Outlook compose), and the rule to ALWAYS confirm the final draft with the user before sending.
 ---
 
 # Browser Mail (browse)
@@ -10,12 +10,20 @@ extension: their logins are already there. You act AS the user. Treat it accordi
 
 ---
 
+## RULE: ALWAYS USE BROWSE FOR MAIL
+
+- For any email task, go straight to browse in the user's default browser.
+- Do NOT use the `outlook` MCP tools (`tools.outlook.*`): its auth is broken
+  (empty client_id) and it can't sign in. Don't try `authenticate` first.
+
+---
+
 ## RULE: ONE NAMED TAB, LOCKED TO MAIL
 
 - Always use the tab id `"mail"`. Open it once with `tabs` action `new`, then reuse it
   (`navigate` with `tab: "mail"`). Never spray new tabs.
 - Lock it: `allowedOrigins` = only the mail hosts you need.
-- Triage only (no replying)? Open it `readOnly: true`.
+- Only listing/reading what's on screen? `readOnly: true`. Need search? Open without readOnly (still never send without confirmation).
 - Popups (attachments, links) arrive as `newTabs` in results: read, then close them.
 - Done: `tabs({action:"close", group:"mail"})`, unless the user wants it left open.
 
