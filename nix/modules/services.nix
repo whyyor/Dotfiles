@@ -1,4 +1,4 @@
-{ pkgs, home, ... }:
+{ pkgs, home, user, ... }:
 let
   # manual trigger: asks launchd to run the worker, so it's safe to call from inside Ghostty
   ghosttyRefresh = pkgs.writeShellScriptBin "ghostty-refresh" ''
@@ -37,4 +37,15 @@ in {
   };
 
   launchd.daemons.tailscaled.serviceConfig.KeepAlive = true;
+
+  # updaters nix doesn't own; launchd remembers "disabled" even when the app rewrites its plists
+  system.activationScripts.postActivation.text = ''
+    launchctl bootout system/us.zoom.ZoomDaemon 2>/dev/null || true
+    launchctl disable system/us.zoom.ZoomDaemon
+    uid=$(id -u ${user})
+    for label in us.zoom.updater us.zoom.updater.login.check com.microsoft.teams2.agent; do
+      launchctl bootout "gui/$uid/$label" 2>/dev/null || true
+      launchctl disable "gui/$uid/$label"
+    done
+  '';
 }

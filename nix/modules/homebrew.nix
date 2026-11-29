@@ -76,12 +76,12 @@
       "slack"
       "iina"
       "android-studio"
-      "microsoft-teams"
-      "microsoft-auto-update"
+      # greedy: brew updates these since their own updaters are disabled
+      { name = "microsoft-teams"; greedy = true; }
+      { name = "zoom"; greedy = true; }
       "mongodb-compass"
       "stremio"
       "obs"
-      "windscribe"
       "monitorcontrol"
       "karabiner-elements"
       "yt-music"
