@@ -46,6 +46,8 @@ in {
     "poshthemes".source = link "poshthemes";
     # lazygit on macOS reads Application Support; only the file, so state.yml stays out of the repo
     "Library/Application Support/lazygit/config.yml".source = link "lazygit/config.yml";
+    # only my theme; vi-mongo regenerates its built-in styles here
+    "Library/Application Support/vi-mongo/styles/monokai-remastered.yaml".source = link "vi-mongo/styles/monokai-remastered.yaml";
     ".local/bin/t".source = link "scripts/t";
     ".local/bin/h".source = link "scripts/h";
     ".local/bin/hw".source = link "scripts/hw";
@@ -73,6 +75,20 @@ in {
       if [ ! -f "$HOME/.config/noodle/config.yml" ]; then
         run mkdir -p "$HOME/.config/noodle"
         run cp "${dotfiles}/noodle/config.yml" "$HOME/.config/noodle/config.yml"
+      fi
+    '';
+
+    # vi-mongo stores connection creds here, so seed once and only force start page + theme
+    viMongoConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      cfg="$HOME/Library/Application Support/vi-mongo/config.yaml"
+      if [ ! -f "$cfg" ]; then
+        run mkdir -p "$(dirname "$cfg")"
+        run install -m 600 "${dotfiles}/vi-mongo/config.yaml" "$cfg"
+      else
+        run /usr/bin/sed -i "" \
+          -e 's/^showWelcomePage: .*/showWelcomePage: false/' \
+          -e 's/^    currentStyle: .*/    currentStyle: monokai-remastered.yaml/' \
+          "$cfg"
       fi
     '';
 

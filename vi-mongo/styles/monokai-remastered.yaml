@@ -1,0 +1,89 @@
+global:
+    backgroundColor: default
+    contrastBackgroundColor: default
+    moreContrastBackgroundColor: '#2c2525'
+    textColor: '#72696a'
+    secondaryTextColor: '#f9cc6c'
+    borderColor: '#1c1c1c'
+    focusColor: '#505050'
+    titleColor: '#f38d70'
+    graphicsColor: '#505050'
+welcome:
+    formLabelColor: '#f9cc6c'
+    formInputColor: '#dedede'
+    formInputBackgroundColor: default
+connection:
+    formLabelColor: '#f9cc6c'
+    formInputBackgroundColor: default
+    formInputColor: '#dedede'
+    listTextColor: '#dedede'
+    listSelectedTextColor: '#adda78'
+    listSelectedBackgroundColor: '#2c2525'
+    listSecondaryTextColor: '#85dacc'
+    listSecondaryBackgroundColor: default
+header:
+    keyColor: '#f9cc6c'
+    valueColor: '#85dacc'
+    activeSymbol: ●
+    inactiveSymbol: ○
+tabBar:
+    activeTextColor: '#adda78'
+    activeBackgroundColor: '#2c2525'
+databases:
+    nodeTextColor: '#b06a55'
+    leafTextColor: '#72696a'
+    nodeSymbolColor: '#f9cc6c'
+    leafSymbolColor: '#85dacc'
+    openNodeSymbol: ' '
+    closedNodeSymbol: ' '
+    leafSymbol: "\U000F0219 "
+content:
+    statusTextColor: '#f9cc6c'
+    headerRowColor: default
+    columnKeyColor: '#f9cc6c'
+    columnTypeColor: '#85dacc'
+    cellTextColor: '#dedede'
+    selectedRowColor: '#2c2525'
+    multiSelectedRowColor: '#3a3550'
+aiQuery:
+    formLabelColor: '#f9cc6c'
+    formInputBackgroundColor: default
+    formInputColor: '#dedede'
+docPeeker:
+    keyColor: '#f38d70'
+    valueColor: '#a8a9eb'
+    bracketColor: '#f9cc6c'
+    highlightColor: '#1c1c1c'
+inputBar:
+    labelColor: '#f9cc6c'
+    inputColor: '#dedede'
+    autocomplete:
+        backgroundColor: default
+        textColor: '#dedede'
+        activeBackgroundColor: '#2c2525'
+        activeTextColor: '#adda78'
+        secondaryTextColor: '#85dacc'
+history:
+    textColor: '#dedede'
+    selectedTextColor: '#adda78'
+    selectedBackgroundColor: '#2c2525'
+help:
+    headerColor: '#f38d70'
+    keyColor: '#f9cc6c'
+    descriptionColor: '#dedede'
+    scrollBarThumbColor: '#f9cc6c'
+    scrollBarTrackColor: default
+    selectedTextColor: '#adda78'
+    selectedBackgroundColor: '#2c2525'
+others:
+    buttonsTextColor: '#adda78'
+    buttonsBackgroundColor: '#2c2525'
+    deleteButtonSelectedBackgroundColor: '#fd6883'
+    modalTextColor: '#f9cc6c'
+    modalSecondaryTextColor: '#85dacc'
+    separatorSymbol: '|'
+    separatorColor: '#1c1c1c'
+styleChange:
+    textColor: '#dedede'
+    selectedTextColor: '#adda78'
+    selectedBackgroundColor: '#2c2525'

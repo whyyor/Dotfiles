@@ -1,0 +1,16 @@
+log:
+    path: /tmp/vi-mongo.log
+    level: info
+    prettyPrint: true
+editor:
+    command: nvim
+    env: ""
+ui:
+    databasePanelWidth: 30
+showConnectionPage: true
+showWelcomePage: false
+connections: []
+styles:
+    betterSymbols: true
+    currentStyle: monokai-remastered.yaml
+historyLimit: 10

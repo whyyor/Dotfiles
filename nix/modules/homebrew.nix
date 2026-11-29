@@ -48,6 +48,7 @@
       "melqtx/tap/tork"
       # slims iOS sims (~4 GB -> ~1 GB); profile in simslim/wishtales.json
       "mobai-app/tap/simslim"
+      "kopecmaciej/vi-mongo/vi-mongo"
     ];
     taps = [
       { name = "dart-lang/dart"; trusted = true; }
@@ -63,6 +64,7 @@
       { name = "walavave/tap"; trusted = true; }
       { name = "melqtx/tap"; trusted = true; }
       { name = "mobai-app/tap"; trusted = true; }
+      { name = "kopecmaciej/vi-mongo"; trusted = true; }
     ];
     casks = [
       "claude-code@latest"
