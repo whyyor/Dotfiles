@@ -10,18 +10,23 @@ export PATH="/run/current-system/sw/bin:/opt/homebrew/bin:$HOME/.local/bin:/usr/
 source "$HOME/.config/scripts/herdr-lib.sh"
 
 # -g: dedupe across all workspaces/cwds (one instance total)
+# -m: custom process regex, for commands that exec into a differently named binary
 global=0
-[[ ${1:-} == -g ]] && {
-    global=1
-    shift
-}
+proc_re=''
+while [[ ${1:-} == -* ]]; do
+    case $1 in
+        -g) global=1; shift ;;
+        -m) proc_re=${2:-}; shift 2 ;;
+        *) break ;;
+    esac
+done
 
 [[ $# -eq 0 ]] && {
-    echo "usage: ${0##*/} [-g] <command> [args...]" >&2
+    echo "usage: ${0##*/} [-g] [-m regex] <command> [args...]" >&2
     exit 2
 }
 
-proc_re="^$(basename -- "$1")\$"
+[[ -z $proc_re ]] && proc_re="^$(basename -- "$1")\$"
 
 # with a bare env, pane current resolves to the globally focused pane
 cur=$("$herdr_bin" pane current 2>/dev/null) || exit 1

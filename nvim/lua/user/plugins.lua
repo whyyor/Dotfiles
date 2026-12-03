@@ -349,7 +349,7 @@ require("lazy").setup({
 		ft = "dart",
 		dependencies = { "nvim-lua/plenary.nvim", "reisub0/hot-reload.vim" },
 		config = function()
-			require("flutter-tools").setup({})
+			require("user/plugins/flutter")
 		end,
 	},
 

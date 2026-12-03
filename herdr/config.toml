@@ -16,6 +16,10 @@ surface_dim = "reset"
 prefix = "ctrl+space"
 goto = ""
 settings = "prefix+g"
+move_tab_next = "prefix+shift+n"
+move_tab_previous = "prefix+shift+p"
+new_workspace = ""
+rename_pane = ""
 
 # Finders open as temporary panes, not popups: herdr always frames popups
 # with a border and title, and panes (pane_borders = false) have neither.
