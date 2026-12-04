@@ -2,15 +2,23 @@
 -- so Rex's own done-notifications never fire for it. launchd keeps this alive: rex do ~/.config/rex/agent-notify.lua --all
 local last, notified = {}, {}
 
--- Rex only shows notifications from panes inside a tab (osascript posts as Script Editor, which macOS blocks here),
--- so open a throwaway tab in the agent's session that prints OSC 9 and exits; you're never looking at that session
+-- Rex only shows notifications from a pane that starts inside a tab (osascript posts as Script Editor, blocked here),
+-- and withdraws them when that pane exits. So: a background tab prints OSC 9, gets detached after 2s (no leftover tab),
+-- and its pane lives on hidden for 10 min so the notification stays in Notification Center
 local function notify(sid, title, body)
   local msg = (title .. ": " .. body):gsub("[%c\\]", " ")
   rex.call("session.attach", { session_id = sid })
-  rex.call("session.new_window", { session_id = sid, focus = false, layout = rex.layout.block{
+  local w = rex.call("session.new_window", { session_id = sid, focus = false, layout = rex.layout.block{
     flavor  = "com.superlogical.terminal.shell",
-    options = { command = { "/bin/sh", "-c", 'printf "\\033]9;%s\\007" "$1"; sleep 1', "notify", msg }, shell = "none" },
+    options = { command = { "/bin/sh", "-c", 'printf "\\033]9;%s\\007" "$1"; sleep 600', "notify", msg }, shell = "none" },
   } })
+  local bid = w and w.block_ids and w.block_ids[1]
+  if bid then
+    rex.after(2, function()
+      rex.call("session.attach", { session_id = sid })
+      rex.call("session.detach_block", { session_id = sid, block_id = bid })
+    end)
+  end
 end
 
 -- the session the app is showing (same trick as open_app in init.lua)

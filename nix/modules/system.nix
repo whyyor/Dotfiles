@@ -59,7 +59,7 @@
     dock.autohide-time-modifier = 0.4;
     dock.persistent-apps = [
       "/Applications/Helium.app"
-      "/Applications/Ghostty.app"
+      "/Applications/Rex.app"
     ];
     dock.show-recents = false;
     dock.mru-spaces = false;
