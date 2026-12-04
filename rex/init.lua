@@ -82,6 +82,20 @@ for i = 1, 9 do
   rex.bind("leader/" .. i, "tab_goto_reveal", { index = i })
 end
 
+-- Leader + N / P: move the current tab forward / back, then show the tab bar so you see where it landed
+rex.action{
+  name  = "tab_move_reveal",
+  title = "Move Tab (Reveal Tabs)",
+  args  = { direction = "string" },
+  run   = function(ctx, args)
+    rex.client.queue(args.direction == "forward" and "client.tab.move.forward" or "client.tab.move.backward")
+    rex.client.queue("client.toolbar.reveal")
+  end,
+}
+
+rex.bind("leader/shift+n", "tab_move_reveal", { direction = "forward" })
+rex.bind("leader/shift+p", "tab_move_reveal", { direction = "backward" })
+
 rex.bind("leader/n", "tab_next_reveal")
 rex.bind("leader/p", "tab_prev_reveal")
 
