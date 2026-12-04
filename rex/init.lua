@@ -88,6 +88,26 @@ rex.bind("leader/p", "tab_prev_reveal")
 -- Leader + F: fuzzy-find a folder, then open or create a session named after it
 local home = os.getenv("HOME")
 
+-- jump to the session named after the folder, or create it there; shared by the palette and fzf pickers
+local function open_folder(dir)
+  local label = (dir:match("([^/]+)$"):gsub("%.", "_"))
+  for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+    if s.label == label then
+      rex.client.queue("session.select", { session_id = s.session_id })
+      return
+    end
+  end
+  local s, err = rex.call("session.create", {
+    label = label,
+    initial_windows = { { layout = rex.layout.block{
+      flavor  = "com.superlogical.terminal.shell",
+      options = { cwd = dir },
+    } } },
+  })
+  if s == nil then error(err, 0) end
+  rex.client.queue("session.select", { session_id = s.session_id })
+end
+
 rex.action{
   name  = "sessionizer",
   title = "Open Folder as Session…",
@@ -107,32 +127,9 @@ rex.action{
 
     local dir = rex.ui.pick{ title = "Folders", placeholder = "Find a folder", items = items }
     if dir == nil then return end
-
-    local label = (dir:match("([^/]+)$"):gsub("%.", "_"))
-
-    -- Jump to an existing session with this name
-    local list = rex.call("session.list")
-    for _, s in ipairs(list and list.sessions or {}) do
-      if s.label == label then
-        rex.client.queue("session.select", { session_id = s.session_id })
-        return
-      end
-    end
-
-    -- Otherwise create it in that folder and switch to it
-    local s, cerr = rex.call("session.create", {
-      label = label,
-      initial_windows = { { layout = rex.layout.block{
-        flavor  = "com.superlogical.terminal.shell",
-        options = { cwd = dir },
-      } } },
-    })
-    if s == nil then error(cerr, 0) end
-    rex.client.queue("session.select", { session_id = s.session_id })
+    open_folder(dir)
   end,
 }
-
-rex.bind("leader/shift+f", "sessionizer")
 
 -- Hyper-key launcher (port of herdr's hgo/hnew): focus the pane running an app, else start it
 -- run from aerospace via scripts/rapp, e.g. `rapp cmd=yazi` or `rapp cmd=jellyfin-tui session=Music cwd=~/Music`
@@ -173,7 +170,8 @@ end
 local function focused_cwd(sid)
   attach(sid)
   local v = rex.call("session.view", { session_id = sid })
-  for _, w in ipairs(v and v.windows or {}) do
+  if not v then return nil end
+  for _, w in ipairs(v.windows or {}) do
     if w.window_id == v.active_window_id and w.focused_block_id then
       local f = foreground(sid, w.focused_block_id)
       return f and f.cwd
@@ -257,10 +255,8 @@ rex.action{
 -- Leader + a: pick an agent pane, most urgent first (port of herdr's `ha`); idle agents included
 local rank = { blocked = 0, error = 1, failed = 1, done = 2, working = 3, idle = 4 }
 
-rex.action{
-  name  = "agents",
-  title = "Jump to Agent…",
-  run   = function(ctx, args)
+-- every pane with a live agent status, most urgent first; shared by the palette picker and the fzf popup
+local function collect_agents()
     local found = {}
     for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
       attach(s.session_id)
@@ -271,10 +267,19 @@ rex.action{
       for _, b in ipairs((rex.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
         local st = b.placement == "placed"
           and rex.block.call(term, "program_status", { session_id = s.session_id, block_id = b.block_id })
+        -- programs that exit without clearing their status leave a stale record; keep only owners still running here
+        local live = {}
+        local p = st and rex.block.call(term, "process", { session_id = s.session_id, block_id = b.block_id })
+        if p and p.foreground then
+          live[p.foreground.pid] = true
+          for _, a in ipairs(p.ancestors or {}) do live[a.pid] = true end
+        end
         -- a pane can hold several records; keep its most urgent one, preferring one with a title
         local best
         for _, r in ipairs(st and st.records or {}) do
-          if not best or (rank[r.state] or 5) < (rank[best.state] or 5) or (not best.title and r.title) then best = r end
+          if not (r.owner and r.owner.pid) or live[r.owner.pid] then
+            if not best or (rank[r.state] or 5) < (rank[best.state] or 5) or (not best.title and r.title) then best = r end
+          end
         end
         if best then
           found[#found + 1] = { sid = s.session_id, block = b, rec = best,
@@ -282,13 +287,20 @@ rex.action{
         end
       end
     end
-    if #found == 0 then error("no agents are running", 0) end
-
     table.sort(found, function(x, y)
       local a, c = rank[x.rec.state] or 5, rank[y.rec.state] or 5
       if a ~= c then return a < c end
       return x.where < y.where
     end)
+    return found
+end
+
+rex.action{
+  name  = "agents",
+  title = "Jump to Agent…",
+  run   = function(ctx, args)
+    local found = collect_agents()
+    if #found == 0 then error("no agents are running", 0) end
 
     local items = {}
     for i, f in ipairs(found) do
@@ -308,8 +320,9 @@ rex.action{
   end,
 }
 
--- built-in View Activity (top-left) refuses with "isn't available here right now" in this build, so use ours
+-- Rex's own picker (centred); the built-in View Activity refuses with "isn't available here right now"
 rex.bind("leader/a", "agents")
+rex.bind("leader/shift+f", "sessionizer")
 
 -- centred-palette session picker; unbound in favour of the built-in top-left one, still in the palette
 rex.action{
@@ -339,6 +352,55 @@ rex.action{
 }
 
 rex.bind("leader/s", "session.switch")
+
+-- Leader + u: toggle a floating scratch shell per session (adapted from gist abizer/ce462d8b)
+-- hiding detaches it instead of closing, so the shell and its scrollback keep running
+local SCRATCH = "scratch"
+local return_to = {} -- session id -> pane focused when scratch opened
+
+rex.action{
+  name  = "scratch_toggle",
+  title = "Toggle Scratch Terminal",
+  run   = function(ctx, args)
+    local listed, err = rex.session.list_blocks{}
+    if not listed then error(err, 0) end
+
+    local scratch
+    for _, b in ipairs(listed.blocks) do
+      if b.label == SCRATCH then scratch = b end
+    end
+
+    if scratch and scratch.placement == "placed" then
+      rex.session.detach_block{ block_id = scratch.block_id }
+      -- detaching focuses the neighbouring pane, not the one we came from
+      local back = return_to[ctx.session_id]
+      if back then rex.session.focus_block{ block_id = back } end
+      return
+    end
+
+    local anchor = ctx.block_id
+    return_to[ctx.session_id] = anchor
+    if not scratch then
+      local f = anchor and foreground(ctx.session_id, anchor)
+      local created, cerr = rex.session.new_block{
+        flavor  = shell,
+        label   = SCRATCH,
+        options = { cwd = f and f.cwd or home },
+      }
+      if not created then error(cerr, 0) end
+      scratch = created
+    end
+
+    -- a detached block can only float from a layout: place it beside the pane, then lift it
+    local placed, perr = rex.session.move_block{ block_id = scratch.block_id, anchor_block_id = anchor }
+    if not placed then error(perr, 0) end
+    local floated, ferr = rex.session.float_block{ block_id = scratch.block_id, bounds = { 0.1, 0.1, 0.8, 0.8 } }
+    if not floated then error(ferr, 0) end
+    rex.session.focus_block{ block_id = scratch.block_id }
+  end,
+}
+
+rex.bind("leader/u", "scratch_toggle")
 
 -- Pressing ctrl+space twice still sends ctrl+space to the program in the terminal
 rex.bind("leader/ctrl+space", "pane.send_key", { key = "ctrl+space" })

@@ -1,4 +1,4 @@
-{ home, user, ... }:
+{ home, user, dotfiles, ... }:
 let
   # per-status agent notifications; Rex keeps these as one JSON blob stored as plist data, not separate keys
   activity = sound: {
@@ -16,7 +16,15 @@ let
   };
 in {
   # CustomUserPreferences can only write strings, so the blob goes in as -data (hex) from home-manager
-  home-manager.users.${user} = { lib, ... }: {
+  home-manager.users.${user} = { lib, pkgs, ... }: {
+    # LuaLS types for editing init.lua (rex/.luarc.json points at them); gitignored, so fetch once per machine
+    home.activation.rexTypes = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if [ ! -d "${dotfiles}/rex/rex-types" ]; then
+        run ${pkgs.git}/bin/git clone -q --depth 1 https://github.com/jocades/rex-types.git "${dotfiles}/rex/rex-types" \
+          || echo "rex-types clone failed (offline?)"
+      fi
+    '';
+
     home.activation.rexActivityNotifications = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run /usr/bin/defaults write com.superlogical.rex Workspace.programActivityStatusPreferences \
         -data "$(printf '%s' '${activityJson}' | /usr/bin/xxd -p | /usr/bin/tr -d '\n')"

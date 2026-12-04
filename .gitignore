@@ -7,3 +7,5 @@ yazi/plugins/
 /data
 /opencode/service.json
 result
+# LuaLS definitions for init.lua, cloned by nix/modules/rex.nix
+/rex/rex-types/
