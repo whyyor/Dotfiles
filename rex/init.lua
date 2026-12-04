@@ -269,8 +269,19 @@ rex.action{
 -- Leader + a: pick an agent pane, most urgent first (port of herdr's `ha`); idle agents included
 local rank = { blocked = 0, error = 1, failed = 1, done = 2, working = 3, idle = 4 }
 
--- every pane with a live agent status, most urgent first; shared by the palette picker and the fzf popup
+-- opencode reports working -> idle, never "done"; rex/agent-notify.lua records those finishes until you look
+local done_file = home .. "/.local/state/rex/agents-done.json"
+local function finished_agents()
+  local f = io.open(done_file, "r")
+  if not f then return {} end
+  local ok, t = pcall(rex.json.decode, f:read("*a"))
+  f:close()
+  return (ok and type(t) == "table") and t or {}
+end
+
+-- every pane with a live agent status, most urgent first
 local function collect_agents()
+    local finished = finished_agents()
     local found = {}
     for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
       attach(s.session_id)
@@ -296,13 +307,14 @@ local function collect_agents()
           end
         end
         if best then
-          found[#found + 1] = { sid = s.session_id, block = b, rec = best,
+          local state = (best.state == "idle" and finished[b.block_id]) and "done" or best.state
+          found[#found + 1] = { sid = s.session_id, block = b, rec = best, state = state,
             where = s.label .. " › " .. (tabs[b.window_id] or "?") }
         end
       end
     end
     table.sort(found, function(x, y)
-      local a, c = rank[x.rec.state] or 5, rank[y.rec.state] or 5
+      local a, c = rank[x.state] or 5, rank[y.state] or 5
       if a ~= c then return a < c end
       return x.where < y.where
     end)
@@ -322,7 +334,7 @@ rex.action{
         id       = tostring(i),
         title    = i .. "  " .. (f.rec.effective_app or f.rec.app or "agent") .. "  " .. (f.rec.title or ""),
         subtitle = f.where,
-        detail   = f.rec.state,
+        detail   = f.state,
         icon     = "terminal",
       }
     end

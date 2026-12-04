@@ -36,11 +36,54 @@ local function rex_in_front()
   return r ~= nil and r.stdout:find("com.superlogical.rex", 1, true) ~= nil
 end
 
+-- finished agents (block_id -> { session, at }) until you look at them; init.lua's agent picker shows them as "done"
+local done_dir = os.getenv("HOME") .. "/.local/state/rex"
+local done_file = done_dir .. "/agents-done.json"
+local done = {}
+rex.exec({ "/bin/mkdir", "-p", done_dir })
+
+local function save_done()
+  local f = io.open(done_file, "w")
+  if f then
+    f:write(next(done) and rex.json.encode(done) or "{}")
+    f:close()
+  end
+end
+save_done() -- a restart forgets old finishes rather than show stale ones
+
+local function clear_done(bid)
+  if done[bid] then
+    done[bid] = nil
+    save_done()
+  end
+end
+
+-- you've seen it: Rex is in front, showing that session, with focus on that pane
+rex.every(3, function()
+  if next(done) == nil or not rex_in_front() then return end
+  local sid = shown_session()
+  if not sid then return end
+  rex.call("session.attach", { session_id = sid })
+  local v = rex.call("session.view", { session_id = sid })
+  if not v then return end
+  for _, w in ipairs(v.windows or {}) do
+    if w.window_id == v.active_window_id and w.focused_block_id then clear_done(w.focused_block_id) end
+  end
+end)
+
+rex.on("block_closed", function(ctx, ev) clear_done(ev.block_id) end)
+
 rex.on("terminal.program_status_changed", function(ctx, ev)
   local r, key = ev.record or {}, ctx.block_id
   local prev = last[key]
   last[key] = r.state
+  if r.state == "working" then return clear_done(key) end
   if prev ~= "working" or (r.state ~= "idle" and r.state ~= "done") then return end
+
+  if not done[key] then
+    done[key] = { session = ctx.session_id, at = os.time() }
+    save_done()
+  end
 
   -- a pane can hold two records for one agent; notify once
   local now = os.time()
