@@ -2,9 +2,15 @@
 -- so Rex's own done-notifications never fire for it. launchd keeps this alive: rex do ~/.config/rex/agent-notify.lua --all
 local last, notified = {}, {}
 
-local function notify(title, body)
-  rex.exec({ "/usr/bin/osascript", "-e",
-    string.format("display notification %q with title %q sound name \"Glass\"", body, title) })
+-- Rex only shows notifications from panes inside a tab (osascript posts as Script Editor, which macOS blocks here),
+-- so open a throwaway tab in the agent's session that prints OSC 9 and exits; you're never looking at that session
+local function notify(sid, title, body)
+  local msg = (title .. ": " .. body):gsub("[%c\\]", " ")
+  rex.call("session.attach", { session_id = sid })
+  rex.call("session.new_window", { session_id = sid, focus = false, layout = rex.layout.block{
+    flavor  = "com.superlogical.terminal.shell",
+    options = { command = { "/bin/sh", "-c", 'printf "\\033]9;%s\\007" "$1"; sleep 1', "notify", msg }, shell = "none" },
+  } })
 end
 
 -- the session the app is showing (same trick as open_app in init.lua)
@@ -39,5 +45,5 @@ rex.on("terminal.program_status_changed", function(ctx, ev)
   local v = rex.session.view{}
   local where = v and v.label or "Rex"
   local what = (r.title and r.title ~= "") and (r.title .. " · " .. where) or where
-  notify((r.effective_app or r.app or "agent") .. " finished", what)
+  notify(ctx.session_id, (r.effective_app or r.app or "agent") .. " finished", what)
 end)

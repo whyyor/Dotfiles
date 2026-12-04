@@ -52,7 +52,7 @@
     "scrollbar": false,
     "thinking": "show"
   },
-  "animations": false,
+  "animations": true,
   "tabs": {
     "mode": "off"
   },

@@ -72,6 +72,8 @@ in {
     "Workspace.showsIdleProgramsInActivity" = true;
     # macOS notification when an agent is done/blocked/errors while Rex is in the background (per-status above)
     "Workspace.showsProgramActivityNotifications" = true;
+    # let programs (opencode's attention.notifications) raise native notifications through Rex; default is off
+    "Workspace.allowsTerminalNotifications" = true;
     "Workspace.animationStyle" = "natural";
     "Workspace.inactivePaneFadeMode" = "both";
     "Workspace.appIcon" = "spook";
