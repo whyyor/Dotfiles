@@ -1,4 +1,28 @@
-{ home, ... }: {
+{ home, user, ... }:
+let
+  # per-status agent notifications; Rex keeps these as one JSON blob stored as plist data, not separate keys
+  activity = sound: {
+    isEnabled = true;
+    showsInTabs = true;
+    showsNotification = true;
+    playsSound = true;
+    inherit sound;
+    badgesDockIcon = true;
+  };
+  activityJson = builtins.toJSON {
+    done = activity "success";
+    blocked = activity "attention";
+    error = activity "error";
+  };
+in {
+  # CustomUserPreferences can only write strings, so the blob goes in as -data (hex) from home-manager
+  home-manager.users.${user} = { lib, ... }: {
+    home.activation.rexActivityNotifications = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run /usr/bin/defaults write com.superlogical.rex Workspace.programActivityStatusPreferences \
+        -data "$(printf '%s' '${activityJson}' | /usr/bin/xxd -p | /usr/bin/tr -d '\n')"
+    '';
+  };
+
   # numbers + folder-names tabs ("1 wishtales"); event handlers only run in a long-lived `rex do --all`
   launchd.user.agents.rex-tab-labels.serviceConfig = {
     ProgramArguments = [
@@ -9,6 +33,18 @@
     KeepAlive = true;
     StandardOutPath = "/tmp/rex-tab-labels.log";
     StandardErrorPath = "/tmp/rex-tab-labels.log";
+  };
+
+  # "<agent> finished" notifications; opencode goes working -> idle, which Rex's own done-notifications miss
+  launchd.user.agents.rex-agent-notify.serviceConfig = {
+    ProgramArguments = [
+      "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+      "do" "${home}/.config/rex/agent-notify.lua" "--all"
+    ];
+    RunAtLoad = true;
+    KeepAlive = true;
+    StandardOutPath = "/tmp/rex-agent-notify.log";
+    StandardErrorPath = "/tmp/rex-agent-notify.log";
   };
 
   # Rex.app UI prefs; init.lua (keys/actions) is linked from home.nix
@@ -22,6 +58,12 @@
     "Workspace.appearance" = "dark";
     "Workspace.showsSpecularHighlights" = false;
     "Workspace.tabIconTintMode" = "off";
+    # no which-key panel when ctrl+space arms the leader mode; the peeked tab bar is enough
+    "Workspace.showsKeySequenceHints" = false;
+    # View Activity (leader + a) lists idle agents too, like herdr's `ha`
+    "Workspace.showsIdleProgramsInActivity" = true;
+    # macOS notification when an agent is done/blocked/errors while Rex is in the background (per-status above)
+    "Workspace.showsProgramActivityNotifications" = true;
     "Workspace.animationStyle" = "natural";
     "Workspace.inactivePaneFadeMode" = "both";
     "Workspace.appIcon" = "spook";

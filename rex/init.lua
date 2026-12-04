@@ -1,5 +1,20 @@
--- Leader: ctrl+space, then t shows the tab bar for a few seconds
-rex.bind("ctrl+space>t", "client.toolbar.reveal")
+-- Leader: ctrl+space peeks the tab bar and arms a one-key "leader" mode; every leader key is bound as leader/<key>
+-- (a key-sequence prefix can't run an action itself, a mode entry can). exclusive: stray keys don't type, esc cancels
+rex.mode("leader", { exclusive = true })
+
+rex.action{
+  name  = "leader",
+  title = "Leader (Peek Tabs)",
+  run   = function(ctx, args)
+    rex.client.queue("client.toolbar.reveal")
+    rex.client.queue("client.mode.enter", { name = "leader", once = true })
+  end,
+}
+
+rex.bind("ctrl+space", "leader")
+
+-- Leader + t: just peek the tab bar
+rex.bind("leader/t", "client.toolbar.reveal")
 
 -- Leader + n / p: switch tab, then show the tab bar briefly
 rex.action{
@@ -20,31 +35,37 @@ rex.action{
   end,
 }
 
--- Session picker moves from cmd+k to leader + s
+-- cmd+k freed; leader + s opens the custom session picker (defined further down)
 rex.unbind("cmd+k")
-rex.bind("ctrl+space>s", "session.switch")
 
 -- Command palette moves from shift+cmd+p to leader + ;
 rex.unbind("shift+cmd+p")
-rex.bind("ctrl+space>;", "client.palette.toggle")
-
--- Leader + a: jump to an agent, most urgent first (herdr's `ha`)
-rex.bind("ctrl+space>a", "pane.view_activity")
+rex.bind("leader/;", "client.palette.toggle")
 
 -- Leader + v: split side by side (vim :vsplit)
-rex.bind("ctrl+space>v", "pane.split.right")
+rex.bind("leader/v", "pane.split.right")
 
 -- Leader + h/j/k/l: move between panes
-rex.bind("ctrl+space>h", "pane.focus.left")
-rex.bind("ctrl+space>j", "pane.focus.down")
-rex.bind("ctrl+space>k", "pane.focus.up")
-rex.bind("ctrl+space>l", "pane.focus.right")
+rex.bind("leader/h", "pane.focus.left")
+rex.bind("leader/j", "pane.focus.down")
+rex.bind("leader/k", "pane.focus.up")
+rex.bind("leader/l", "pane.focus.right")
 
 -- Leader + [: vim-style copy mode (like tmux/ghostty)
-rex.bind("ctrl+space>[", "pane.copy_mode.enter")
+rex.bind("leader/[", "pane.copy_mode.enter")
 
--- Leader + c: new tab (like tmux)
-rex.bind("ctrl+space>c", "client.tab.new")
+-- Leader + c (and cmd+t): new tab, then show the tab bar briefly
+rex.action{
+  name  = "tab_new_reveal",
+  title = "New Tab (Reveal Tabs)",
+  run   = function(ctx, args)
+    rex.client.queue("client.tab.new")
+    rex.client.queue("client.toolbar.reveal")
+  end,
+}
+
+rex.bind("leader/c", "tab_new_reveal")
+rex.bind("cmd+t", "tab_new_reveal")
 
 -- Leader + 1..9: go to that tab, then show the tab bar briefly (herdr's numbered tabs)
 rex.action{
@@ -58,11 +79,11 @@ rex.action{
 }
 
 for i = 1, 9 do
-  rex.bind("ctrl+space>" .. i, "tab_goto_reveal", { index = i })
+  rex.bind("leader/" .. i, "tab_goto_reveal", { index = i })
 end
 
-rex.bind("ctrl+space>n", "tab_next_reveal")
-rex.bind("ctrl+space>p", "tab_prev_reveal")
+rex.bind("leader/n", "tab_next_reveal")
+rex.bind("leader/p", "tab_prev_reveal")
 
 -- Leader + F: fuzzy-find a folder, then open or create a session named after it
 local home = os.getenv("HOME")
@@ -111,7 +132,7 @@ rex.action{
   end,
 }
 
-rex.bind("ctrl+space>shift+f", "sessionizer")
+rex.bind("leader/shift+f", "sessionizer")
 
 -- Hyper-key launcher (port of herdr's hgo/hnew): focus the pane running an app, else start it
 -- run from aerospace via scripts/rapp, e.g. `rapp cmd=yazi` or `rapp cmd=jellyfin-tui session=Music cwd=~/Music`
@@ -233,5 +254,91 @@ rex.action{
   end,
 }
 
+-- Leader + a: pick an agent pane, most urgent first (port of herdr's `ha`); idle agents included
+local rank = { blocked = 0, error = 1, failed = 1, done = 2, working = 3, idle = 4 }
+
+rex.action{
+  name  = "agents",
+  title = "Jump to Agent…",
+  run   = function(ctx, args)
+    local found = {}
+    for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+      attach(s.session_id)
+      local tabs = {}
+      for _, w in ipairs((rex.call("session.view", { session_id = s.session_id }) or {}).windows or {}) do
+        tabs[w.window_id] = w.label
+      end
+      for _, b in ipairs((rex.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
+        local st = b.placement == "placed"
+          and rex.block.call(term, "program_status", { session_id = s.session_id, block_id = b.block_id })
+        -- a pane can hold several records; keep its most urgent one, preferring one with a title
+        local best
+        for _, r in ipairs(st and st.records or {}) do
+          if not best or (rank[r.state] or 5) < (rank[best.state] or 5) or (not best.title and r.title) then best = r end
+        end
+        if best then
+          found[#found + 1] = { sid = s.session_id, block = b, rec = best,
+            where = s.label .. " › " .. (tabs[b.window_id] or "?") }
+        end
+      end
+    end
+    if #found == 0 then error("no agents are running", 0) end
+
+    table.sort(found, function(x, y)
+      local a, c = rank[x.rec.state] or 5, rank[y.rec.state] or 5
+      if a ~= c then return a < c end
+      return x.where < y.where
+    end)
+
+    local items = {}
+    for i, f in ipairs(found) do
+      items[i] = {
+        id       = tostring(i),
+        title    = i .. "  " .. (f.rec.effective_app or f.rec.app or "agent") .. "  " .. (f.rec.title or ""),
+        subtitle = f.where,
+        detail   = f.rec.state,
+        icon     = "terminal",
+      }
+    end
+
+    local pick = rex.ui.pick{ title = "Agents", placeholder = "Find an agent", items = items }
+    if pick == nil then return end
+    local f = found[tonumber(pick)]
+    show(f.sid, f.block)
+  end,
+}
+
+-- built-in View Activity (top-left) refuses with "isn't available here right now" in this build, so use ours
+rex.bind("leader/a", "agents")
+
+-- centred-palette session picker; unbound in favour of the built-in top-left one, still in the palette
+rex.action{
+  name  = "sessions",
+  title = "Switch Session…",
+  run   = function(ctx, args)
+    local here = shown_session()
+    local items, ids = {}, {}
+    for i, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+      attach(s.session_id)
+      local v = rex.call("session.view", { session_id = s.session_id }) or {}
+      local n = #(v.windows or {})
+      ids[i] = s.session_id
+      items[i] = {
+        id       = tostring(i),
+        title    = i .. "  " .. s.label,
+        subtitle = n .. (n == 1 and " tab" or " tabs"),
+        detail   = s.session_id == here and "current" or nil,
+        icon     = "folder",
+      }
+    end
+
+    local pick = rex.ui.pick{ title = "Sessions", placeholder = "Find a session", items = items }
+    if pick == nil then return end
+    rex.client.queue("session.select", { session_id = ids[tonumber(pick)] })
+  end,
+}
+
+rex.bind("leader/s", "session.switch")
+
 -- Pressing ctrl+space twice still sends ctrl+space to the program in the terminal
-rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
+rex.bind("leader/ctrl+space", "pane.send_key", { key = "ctrl+space" })

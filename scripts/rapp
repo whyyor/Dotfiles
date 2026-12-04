@@ -4,7 +4,15 @@
 
 set -uo pipefail
 
+# aerospace spawns us with a bare PATH; jq comes from brew
+export PATH="/run/current-system/sw/bin:/opt/homebrew/bin:/usr/bin:/bin"
+
 rex="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
 
 open -a Rex
-exec "$rex" do open_app "$@"
+
+# each app restart leaves its old connection behind as "lost", so target the live app explicitly
+client=$("$rex" client ls --json 2>/dev/null |
+    jq -r '[.clients[] | select(.info.kind == "app" and .connection_state == "connected")] | last | .client_id // empty')
+
+exec "$rex" ${client:+-C "$client"} do open_app "$@"
