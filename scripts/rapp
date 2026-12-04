@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# hyper-key entry for Rex: bring Rex forward, then run init.lua's open_app action
+# usage: rapp cmd=yazi | rapp cmd=simtap match=simtap global=true | rapp cmd=jellyfin-tui session=Music cwd=~/Music
+
+set -uo pipefail
+
+rex="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+
+open -a Rex
+exec "$rex" do open_app "$@"

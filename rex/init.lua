@@ -1,0 +1,237 @@
+-- Leader: ctrl+space, then t shows the tab bar for a few seconds
+rex.bind("ctrl+space>t", "client.toolbar.reveal")
+
+-- Leader + n / p: switch tab, then show the tab bar briefly
+rex.action{
+  name  = "tab_next_reveal",
+  title = "Next Tab (Reveal Tabs)",
+  run   = function(ctx, args)
+    rex.client.queue("client.tab.next")
+    rex.client.queue("client.toolbar.reveal")
+  end,
+}
+
+rex.action{
+  name  = "tab_prev_reveal",
+  title = "Previous Tab (Reveal Tabs)",
+  run   = function(ctx, args)
+    rex.client.queue("client.tab.previous")
+    rex.client.queue("client.toolbar.reveal")
+  end,
+}
+
+-- Session picker moves from cmd+k to leader + s
+rex.unbind("cmd+k")
+rex.bind("ctrl+space>s", "session.switch")
+
+-- Command palette moves from shift+cmd+p to leader + ;
+rex.unbind("shift+cmd+p")
+rex.bind("ctrl+space>;", "client.palette.toggle")
+
+-- Leader + a: jump to an agent, most urgent first (herdr's `ha`)
+rex.bind("ctrl+space>a", "pane.view_activity")
+
+-- Leader + v: split side by side (vim :vsplit)
+rex.bind("ctrl+space>v", "pane.split.right")
+
+-- Leader + h/j/k/l: move between panes
+rex.bind("ctrl+space>h", "pane.focus.left")
+rex.bind("ctrl+space>j", "pane.focus.down")
+rex.bind("ctrl+space>k", "pane.focus.up")
+rex.bind("ctrl+space>l", "pane.focus.right")
+
+-- Leader + [: vim-style copy mode (like tmux/ghostty)
+rex.bind("ctrl+space>[", "pane.copy_mode.enter")
+
+-- Leader + c: new tab (like tmux)
+rex.bind("ctrl+space>c", "client.tab.new")
+
+-- Leader + 1..9: go to that tab, then show the tab bar briefly (herdr's numbered tabs)
+rex.action{
+  name  = "tab_goto_reveal",
+  title = "Go to Tab (Reveal Tabs)",
+  args  = { index = "integer" },
+  run   = function(ctx, args)
+    rex.client.queue("client.tab.goto", { index = args.index })
+    rex.client.queue("client.toolbar.reveal")
+  end,
+}
+
+for i = 1, 9 do
+  rex.bind("ctrl+space>" .. i, "tab_goto_reveal", { index = i })
+end
+
+rex.bind("ctrl+space>n", "tab_next_reveal")
+rex.bind("ctrl+space>p", "tab_prev_reveal")
+
+-- Leader + F: fuzzy-find a folder, then open or create a session named after it
+local home = os.getenv("HOME")
+
+rex.action{
+  name  = "sessionizer",
+  title = "Open Folder as Session…",
+  run   = function(ctx, args)
+    local r, err = rex.exec({ "find", home, "-mindepth", "1", "-maxdepth", "2", "-type", "d" }, { timeout = 5 })
+    if r == nil then error(err, 0) end
+
+    local items = { { id = "/tmp", title = "tmp", subtitle = "/tmp", icon = "folder" } }
+    for dir in r.stdout:gmatch("[^\n]+") do
+      items[#items + 1] = {
+        id       = dir,
+        title    = dir:match("([^/]+)$"),
+        subtitle = "~" .. dir:sub(#home + 1),
+        icon     = "folder",
+      }
+    end
+
+    local dir = rex.ui.pick{ title = "Folders", placeholder = "Find a folder", items = items }
+    if dir == nil then return end
+
+    local label = (dir:match("([^/]+)$"):gsub("%.", "_"))
+
+    -- Jump to an existing session with this name
+    local list = rex.call("session.list")
+    for _, s in ipairs(list and list.sessions or {}) do
+      if s.label == label then
+        rex.client.queue("session.select", { session_id = s.session_id })
+        return
+      end
+    end
+
+    -- Otherwise create it in that folder and switch to it
+    local s, cerr = rex.call("session.create", {
+      label = label,
+      initial_windows = { { layout = rex.layout.block{
+        flavor  = "com.superlogical.terminal.shell",
+        options = { cwd = dir },
+      } } },
+    })
+    if s == nil then error(cerr, 0) end
+    rex.client.queue("session.select", { session_id = s.session_id })
+  end,
+}
+
+rex.bind("ctrl+space>shift+f", "sessionizer")
+
+-- Hyper-key launcher (port of herdr's hgo/hnew): focus the pane running an app, else start it
+-- run from aerospace via scripts/rapp, e.g. `rapp cmd=yazi` or `rapp cmd=jellyfin-tui session=Music cwd=~/Music`
+local term   = "com.superlogical.terminal"
+local shell  = "com.superlogical.terminal.shell"
+local shells = { zsh = true, bash = true, fish = true, sh = true }
+
+-- the session the app is showing; Rex only records it in the app's prefs
+local function shown_session()
+  local r = rex.exec({ "/usr/bin/defaults", "export", "com.superlogical.rex", "-" })
+  local b64 = r and r.stdout:match("<key>Workspace%.lastFocusedSession</key>%s*<data>(.-)</data>")
+  if not b64 then return nil end
+  local d = rex.exec({ "/usr/bin/base64", "-D" }, { stdin = (b64:gsub("%s", "")) })
+  return d and d.stdout:match("session:[%w%-]+")
+end
+
+-- actions run from the CLI have no session, so attach before touching one
+local function attach(sid) rex.call("session.attach", { session_id = sid }) end
+
+local function foreground(sid, block_id)
+  local p = rex.block.call(term, "process", { session_id = sid, block_id = block_id })
+  return p and p.foreground
+end
+
+local function all_sessions()
+  local ids = {}
+  for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do ids[#ids + 1] = s.session_id end
+  return ids
+end
+
+local function session_by_label(label)
+  for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+    if s.label == label then return s.session_id end
+  end
+end
+
+-- cwd of the focused pane in the session's active tab
+local function focused_cwd(sid)
+  attach(sid)
+  local v = rex.call("session.view", { session_id = sid })
+  for _, w in ipairs(v and v.windows or {}) do
+    if w.window_id == v.active_window_id and w.focused_block_id then
+      local f = foreground(sid, w.focused_block_id)
+      return f and f.cwd
+    end
+  end
+end
+
+-- first terminal in these sessions whose foreground process passes `want` (and sits in `cwd`, if given)
+local function find(sids, want, cwd)
+  for _, sid in ipairs(sids) do
+    attach(sid)
+    for _, b in ipairs((rex.call("session.list_blocks", { session_id = sid }) or {}).blocks or {}) do
+      if b.placement == "placed" and b.creator_name == term then
+        local f = foreground(sid, b.block_id)
+        if f and want(f) and (cwd == nil or f.cwd == cwd) then return sid, b end
+      end
+    end
+  end
+end
+
+local function show(sid, b)
+  attach(sid)
+  rex.call("session.focus_block", { session_id = sid, block_id = b.block_id })
+  rex.client.queue("session.select", { session_id = sid, window_id = b.window_id })
+end
+
+rex.action{
+  name  = "open_app",
+  title = "Open App in Terminal",
+  args  = { cmd = "string", match = "string?", global = "boolean?", session = "string?", cwd = "string?" },
+  run   = function(ctx, args)
+    local prog = args.cmd:match("^(%S+)"):match("([^/]+)$")
+    local function is_app(f)
+      if args.match then return ((f.name or ""):match(args.match) or (f.argv0 or ""):match(args.match)) ~= nil end
+      return f.name == prog or f.argv0 == prog
+    end
+    local function is_idle(f) return shells[(f.name or ""):gsub("^%-", "")] == true end
+    local wanted_cwd = args.cwd and (args.cwd:gsub("^~", home))
+
+    -- session-pinned (hgo) or global (hnew -g): one instance anywhere; otherwise per session + cwd
+    local target, cwd
+    if args.session then
+      target, cwd = session_by_label(args.session), wanted_cwd or home
+    else
+      target = shown_session()
+      if not target then error("can't tell which session Rex is showing", 0) end
+      cwd = wanted_cwd or focused_cwd(target) or home
+    end
+    local anywhere = args.global or args.session ~= nil
+
+    local sid, b = find(anywhere and all_sessions() or { target }, is_app, (not anywhere) and cwd or nil)
+    if sid then return show(sid, b) end
+
+    -- pinned session doesn't exist yet: create it already running the app
+    if not target then
+      local s, err = rex.call("session.create", { label = args.session, initial_windows = { { layout = rex.layout.block{
+        flavor = shell, options = { cwd = cwd, initial_input = args.cmd .. "\r" },
+      } } } })
+      if s == nil then error(err, 0) end
+      rex.client.queue("session.select", { session_id = s.session_id })
+      return
+    end
+
+    -- an idle shell (at this cwd, unless pinned) beats another tab
+    local _, idle = find({ target }, is_idle, (not args.session) and cwd or nil)
+    if idle then
+      attach(target)
+      rex.block.call(term, "write", { session_id = target, block_id = idle.block_id, data = args.cmd .. "\r" })
+      return show(target, idle)
+    end
+
+    attach(target)
+    local w, err = rex.call("session.new_window", { session_id = target, layout = rex.layout.block{
+      flavor = shell, options = { cwd = cwd, initial_input = args.cmd .. "\r" },
+    } })
+    if w == nil then error(err, 0) end
+    rex.client.queue("session.select", { session_id = target, window_id = w.window_id })
+  end,
+}
+
+-- Pressing ctrl+space twice still sends ctrl+space to the program in the terminal
+rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })

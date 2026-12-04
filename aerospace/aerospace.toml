@@ -54,7 +54,12 @@ automatically-unhide-macos-hidden-apps = false
     if.app-id = 'com.colliderli.iina'
     run = 'move-node-to-workspace --focus-follows-window 3'
 
-# Ghostty (herdr) always lives on workspace 2
+# Rex (terminal) always lives on workspace 2
+[[on-window-detected]]
+    if.app-id = 'com.superlogical.rex'
+    run = 'move-node-to-workspace --focus-follows-window 2'
+
+# Ghostty too, while herdr is kept as a fallback
 [[on-window-detected]]
     if.app-id = 'com.mitchellh.ghostty'
     run = 'move-node-to-workspace --focus-follows-window 2'
@@ -160,24 +165,25 @@ automatically-unhide-macos-hidden-apps = false
 
     # App launching with workspace switching (based on your SKHD lines 37-54)
     ctrl-alt-shift-b = ['workspace 1', 'exec-and-forget open -a "Helium"']
-    ctrl-alt-shift-m = "exec-and-forget /Users/whyyor/.local/bin/hnew -g -m '(^|/)simtap(-view)?$' simtap"
-    ctrl-alt-shift-u = ['workspace 2', 'exec-and-forget open -a "Ghostty"']
+    # terminal apps open in Rex via rapp (init.lua open_app); herdr versions: hnew/hgo, see git history
+    ctrl-alt-shift-m = "exec-and-forget /Users/whyyor/.local/bin/rapp cmd=simtap match=simtap global=true"
+    ctrl-alt-shift-u = ['workspace 2', 'exec-and-forget open -a "Rex"']
     ctrl-alt-shift-g = ['workspace 3', 'exec-and-forget open -a "sioyek"']
     ctrl-alt-shift-w = ['workspace 3', 'exec-and-forget open -a "ExcalidrawZ"']
-    ctrl-alt-shift-i = 'exec-and-forget /Users/whyyor/.local/bin/hgo music'
-    ctrl-alt-shift-t = 'exec-and-forget /Users/whyyor/.local/bin/hgo tm'  # revert: hgo msg
-    ctrl-alt-shift-p = 'exec-and-forget /Users/whyyor/.local/bin/hnew noodle'
-    ctrl-alt-shift-z = 'exec-and-forget /Users/whyyor/.local/bin/hnew -g vi-mongo'
+    ctrl-alt-shift-i = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=jellyfin-tui session=Music cwd=~/Music'
+    ctrl-alt-shift-t = "exec-and-forget /Users/whyyor/.local/bin/rapp 'cmd=tuimessenger tui' session=Messages cwd=~/Library/Messages"
+    ctrl-alt-shift-p = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=noodle'
+    ctrl-alt-shift-z = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=vi-mongo global=true'
     ctrl-alt-shift-n = ['workspace 7', 'exec-and-forget open -a "Microsoft Teams"']
     ctrl-alt-shift-s = ['workspace 7', 'exec-and-forget open -a "Slack"']
     ctrl-alt-shift-d = ['workspace 8', 'exec-and-forget open -a "Davinci Resolve"']
     ctrl-alt-shift-x = ['workspace 8', 'exec-and-forget open -a "xcode"']
     ctrl-alt-shift-v = ['workspace 3', 'exec-and-forget open -a "iina"']
-    ctrl-alt-shift-e = 'exec-and-forget /Users/whyyor/.local/bin/hnew matcha'
+    ctrl-alt-shift-e = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=matcha'
 
-    ctrl-alt-shift-f = 'exec-and-forget /Users/whyyor/.local/bin/hnew yazi'
+    ctrl-alt-shift-f = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=yazi'
     ctrl-alt-shift-o = 'exec-and-forget open -a "OBS"'
-    ctrl-alt-shift-a = 'exec-and-forget /Users/whyyor/.local/bin/hnew -g /Users/whyyor/.config/scripts/siltop-mem'
+    ctrl-alt-shift-a = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=/Users/whyyor/.config/scripts/siltop-mem match=^siltop global=true'
 
 # 'service' binding mode declaration.
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes

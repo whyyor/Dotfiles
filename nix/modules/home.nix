@@ -39,6 +39,8 @@ in {
     "siltop/themes".source = link "siltop/themes";
     "herdr/config.toml".source = link "herdr/config.toml";
     "herdr-automatic-rename/config.sh".source = link "herdr/automatic-rename.sh";
+    # init.lua (keys/actions) + theme file; app prefs live in modules/rex.nix
+    "rex".source = link "rex";
   };
 
   home.file = {
@@ -54,6 +56,7 @@ in {
     ".local/bin/ha".source = link "scripts/ha";
     ".local/bin/hgo".source = link "scripts/hgo";
     ".local/bin/hnew".source = link "scripts/hnew";
+    ".local/bin/rapp".source = link "scripts/rapp";
     ".local/bin/msg".source = link "scripts/msg";
     ".local/bin/fdev".source = link "scripts/fdev";
   };

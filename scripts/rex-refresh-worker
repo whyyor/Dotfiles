@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# daily refresh: restart opencode's service + relaunch Rex.app; the Rex server keeps every pane, so only opencode needs resuming
+# usage: rex-refresh-worker [--dry-run]
+set -uo pipefail
+
+# launchd gives us a bare PATH
+export PATH="/run/current-system/sw/bin:/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+rex="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+state="$HOME/.local/state/rex-refresh"
+mkdir -p "$state"
+dry=0
+[[ ${1:-} == --dry-run ]] && dry=1
+
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+gone() { ! pgrep "$@" >/dev/null; }
+
+# usage: wait_until <tenths-of-a-second> <cmd...>
+wait_until() {
+    local n=$1 i
+    shift
+    for ((i = 0; i < n; i++)); do
+        "$@" && return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+# `rex do -e` needs some session when several exist; the lua then attaches to whichever it reads
+rexdo() {
+    local anchor
+    anchor=$("$rex" ls 2>/dev/null | awk 'NR == 2 { print $NF }')
+    # results come back JSON-encoded; -r turns the returned string back into raw lines
+    "$rex" do ${anchor:+-s "$anchor"} -e "$1" | jq -r 'if type == "string" then . else tostring end'
+}
+
+# lua runs inside the Rex server; it must attach to a session before reading it
+lua_prelude='local term = "com.superlogical.terminal"
+local function attach(sid) rex.call("session.attach", { session_id = sid }) end
+local function fg(sid, bid)
+  local p = rex.block.call(term, "process", { session_id = sid, block_id = bid })
+  return p and p.foreground
+end'
+
+# one line per opencode pane: session \t block \t pid \t command-to-resume \t state
+snapshot() {
+    rexdo "$lua_prelude"'
+local out = {}
+for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+  attach(s.session_id)
+  for _, b in ipairs((rex.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
+    local f = b.placement == "placed" and fg(s.session_id, b.block_id)
+    if f and (f.name == "opencode-native" or f.name == "opencode") then
+      local st = rex.block.call(term, "program_status", { session_id = s.session_id, block_id = b.block_id })
+      local id, busy = "", "idle"
+      for _, r in ipairs(st and st.records or {}) do
+        if r.app == "opencode" then
+          if r.id then id = r.id end
+          if r.state == "working" then busy = "working" end
+        end
+      end
+      local cmd = (f.name == "opencode-native" and "oc" or "oct") .. (id ~= "" and (" -s " .. id) or "")
+      out[#out + 1] = table.concat({ s.session_id, b.block_id, tostring(f.pid), cmd, busy }, "\t")
+    end
+  end
+end
+return table.concat(out, "\n")'
+}
+
+# is the pane back at its shell prompt?
+pane_idle() {
+    local name
+    name=$(rexdo "$lua_prelude"'
+attach("'"$1"'")
+local f = fg("'"$1"'", "'"$2"'")
+return f and f.name or ""' 2>/dev/null)
+    [[ $name =~ ^-?(zsh|bash|fish|sh)$ ]]
+}
+
+type_into() {
+    rexdo "$lua_prelude"'
+attach("'"$1"'")
+rex.block.call(term, "write", { session_id = "'"$1"'", block_id = "'"$2"'", data = "'"$3"'\r" })' >/dev/null
+}
+
+pgrep -xq Rex || {
+    log "rex not running, skip"
+    exit 0
+}
+
+snap=$(snapshot) || {
+    log "rex server not reachable: $snap"
+    exit 1
+}
+
+# rex-refresh drops a fresh flag; without it this is the scheduled run, so don't kill busy agents
+manual=$(find "$state/manual" -mmin -2 2>/dev/null)
+rm -f "$state/manual"
+if [[ -z $manual ]] && grep -q $'\tworking$' <<<"$snap"; then
+    log "agent working, skipping scheduled refresh"
+    exit 0
+fi
+
+log "--- refresh start (app $(footprint -p Rex 2>/dev/null | awk '/phys_footprint:/{print $2,$3}'))"
+while IFS=$'\t' read -r sid bid pid cmd busy; do
+    [[ -n $sid ]] && log "saved ${bid: -6} -> $cmd ($busy)"
+done <<<"$snap"
+
+((dry)) && {
+    log "--- dry run, nothing restarted"
+    exit 0
+}
+
+opencode service stop >/dev/null 2>&1
+wait_until 50 gone -f 'opencode serve --service' || pkill -9 -f 'opencode serve --service'
+pkill -f 'opencode-pty daemon'
+
+# clients that outlived their server; the pane's shell survives this
+while IFS=$'\t' read -r sid bid pid cmd busy; do
+    [[ -n $pid ]] && kill "$pid" 2>/dev/null
+done <<<"$snap"
+
+# the server never stops, so the app reattaches to every session as it was
+osascript -e 'tell application "Rex" to quit' >/dev/null 2>&1
+wait_until 50 gone -x Rex || {
+    log "quit timed out, killing"
+    pkill -x Rex
+    wait_until 30 gone -x Rex
+}
+open -a Rex
+
+opencode service start >/dev/null 2>&1 || log "opencode service start failed"
+
+while IFS=$'\t' read -r sid bid pid cmd busy; do
+    [[ -z $sid ]] && continue
+    if wait_until 100 pane_idle "$sid" "$bid"; then
+        log "resume ${bid: -6} -> $cmd"
+        type_into "$sid" "$bid" "$cmd"
+    else
+        log "pane ${bid: -6} never reached a prompt, skipping $cmd"
+    fi
+done <<<"$snap"
+
+log "--- refresh done (app $(footprint -p Rex 2>/dev/null | awk '/phys_footprint:/{print $2,$3}'))"

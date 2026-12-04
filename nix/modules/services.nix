@@ -7,8 +7,16 @@ let
     /usr/bin/touch "$HOME/.local/state/ghostty-refresh/manual"
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.ghostty-refresh"
   '';
+
+  # same pattern for Rex: launchd runs the worker so it survives the app it restarts
+  rexRefresh = pkgs.writeShellScriptBin "rex-refresh" ''
+    # marks the run as manual so the worker skips its busy-agent guard
+    /bin/mkdir -p "$HOME/.local/state/rex-refresh"
+    /usr/bin/touch "$HOME/.local/state/rex-refresh/manual"
+    exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.rex-refresh"
+  '';
 in {
-  environment.systemPackages = [ ghosttyRefresh ];
+  environment.systemPackages = [ ghosttyRefresh rexRefresh ];
 
   # worker lives in the repo (scripts/ghostty-refresh-worker); runs under launchd so it survives Ghostty dying
   launchd.user.agents.ghostty-refresh.serviceConfig = {
@@ -16,6 +24,14 @@ in {
     StartCalendarInterval = [ { Hour = 6; Minute = 0; } ];
     StandardOutPath = "/tmp/ghostty-refresh.log";
     StandardErrorPath = "/tmp/ghostty-refresh.log";
+  };
+
+  # worker in the repo (scripts/rex-refresh-worker); 6:05 so it never overlaps ghostty-refresh
+  launchd.user.agents.rex-refresh.serviceConfig = {
+    ProgramArguments = [ "${pkgs.bash}/bin/bash" "${home}/.config/scripts/rex-refresh-worker" ];
+    StartCalendarInterval = [ { Hour = 6; Minute = 5; } ];
+    StandardOutPath = "/tmp/rex-refresh.log";
+    StandardErrorPath = "/tmp/rex-refresh.log";
   };
 
   services = {
