@@ -84,7 +84,8 @@ local diagnostic_goto = function(next, severity)
 end
 
 -- Keymaps
-vim.keymap.set("n", "<Leader>d", "<cmd>lua vim.diagnostic.open_float()<CR>")
+-- <Leader>dd, not <Leader>d: that is the prefix of the <Leader>d* debugger keys, so it waited out timeoutlen (1s)
+vim.keymap.set("n", "<Leader>dd", "<cmd>lua vim.diagnostic.open_float()<CR>", { desc = "Line diagnostics" })
 vim.keymap.set("n", "]d", diagnostic_goto(true), { desc = "Next Diagnostic" })
 vim.keymap.set("n", "[d", diagnostic_goto(false), { desc = "Prev Diagnostic" })
 vim.keymap.set("n", "]e", diagnostic_goto(true, "ERROR"), { desc = "Next Error" })
