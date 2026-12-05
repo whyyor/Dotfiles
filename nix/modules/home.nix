@@ -26,6 +26,8 @@ in {
 
   xdg.configFile = {
     "aerospace".source = link "aerospace";
+    # whole folder, not karabiner.json: Karabiner rewrites the file by replacing it, which breaks a file symlink
+    "karabiner".source = link "karabiner";
     "alacritty".source = link "alacritty";
     "sioyek".source = link "sioyek";
     "scripts".source = link "scripts";

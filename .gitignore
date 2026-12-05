@@ -7,5 +7,8 @@ yazi/plugins/
 /data
 /opencode/service.json
 result
+# Karabiner writes these into its (linked) config folder by itself
+/karabiner/automatic_backups/
+/karabiner/*.bak-*
 # LuaLS definitions for init.lua, cloned by nix/modules/rex.nix
 /rex/rex-types/
