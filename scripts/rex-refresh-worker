@@ -52,19 +52,44 @@ for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
     local f = b.placement == "placed" and fg(s.session_id, b.block_id)
     if f and (f.name == "opencode-native" or f.name == "opencode") then
       local st = rex.block.call(term, "program_status", { session_id = s.session_id, block_id = b.block_id })
-      local id, busy = "", "idle"
+      local id, busy, title = "", "idle", ""
       for _, r in ipairs(st and st.records or {}) do
         if r.app == "opencode" then
           if r.id then id = r.id end
+          if r.title and r.title ~= "" then title = r.title end
           if r.state == "working" then busy = "working" end
         end
       end
+      -- idle opencode reports no session id; keep its title (status, else the "OC | <title>" pane title) to look it up
+      if title == "" then
+        local t = rex.block.call(term, "title", { session_id = s.session_id, block_id = b.block_id })
+        title = (t and t.title or ""):gsub("^OC | ", "")
+      end
+      title = title:gsub("[\t\n]", " ")
       local cmd = (f.name == "opencode-native" and "oc" or "oct") .. (id ~= "" and (" -s " .. id) or "")
-      out[#out + 1] = table.concat({ s.session_id, b.block_id, tostring(f.pid), cmd, busy }, "\t")
+      out[#out + 1] = table.concat({ s.session_id, b.block_id, tostring(f.pid), cmd, busy, title, f.cwd or "" }, "\t")
     end
   end
 end
 return table.concat(out, "\n")'
+}
+
+# idle opencode doesn't report its session id; find it by title (same folder first, newest wins), like the
+# old ghostty script did. Lines that still have no id resume as a fresh `oc`
+resolve_ids() {
+    local db="$HOME/.local/share/opencode/opencode.db" sid bid pid cmd busy title cwd id q t c
+    while IFS=$'\t' read -r sid bid pid cmd busy title cwd; do
+        [[ -z $sid ]] && continue
+        # "OpenCode" is a brand-new chat's default title: too generic to look up
+        if [[ $cmd != *" -s "* && -n $title && $title != "OpenCode" ]]; then
+            t=${title//\'/\'\'}
+            c=${cwd//\'/\'\'}
+            q="SELECT id FROM session_v2 WHERE parent_id IS NULL AND title = '$t' ORDER BY (directory = '$c') DESC, time_updated DESC LIMIT 1"
+            id=$(sqlite3 -readonly "file:$db?mode=ro" "$q" 2>/dev/null)
+            [[ -n $id ]] && cmd="$cmd -s $id"
+        fi
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$sid" "$bid" "$pid" "$cmd" "$busy" "$title" "$cwd"
+    done
 }
 
 # is the pane back at its shell prompt?
@@ -119,17 +144,18 @@ snap=$(snapshot) || {
     log "rex server not reachable: $snap"
     exit 1
 }
+snap=$(resolve_ids <<<"$snap")
 
 # rex-refresh drops a fresh flag; without it this is the scheduled run, so don't kill busy agents
 manual=$(find "$state/manual" -mmin -2 2>/dev/null)
 rm -f "$state/manual"
-if [[ -z $manual ]] && grep -q $'\tworking$' <<<"$snap"; then
+if [[ -z $manual ]] && grep -q $'\tworking\t' <<<"$snap"; then
     log "agent working, skipping scheduled refresh"
     exit 0
 fi
 
 log "--- refresh start (app $(footprint -p Rex 2>/dev/null | awk '/phys_footprint:/{print $2,$3}'))"
-while IFS=$'\t' read -r sid bid pid cmd busy; do
+while IFS=$'\t' read -r sid bid pid cmd busy title cwd; do
     [[ -n $sid ]] && log "saved ${bid: -6} -> $cmd ($busy)"
 done <<<"$snap"
 
@@ -143,7 +169,7 @@ wait_until 50 gone -f 'opencode serve --service' || pkill -9 -f 'opencode serve 
 pkill -f 'opencode-pty daemon'
 
 # clients that outlived their server; the pane's shell survives this
-while IFS=$'\t' read -r sid bid pid cmd busy; do
+while IFS=$'\t' read -r sid bid pid cmd busy title cwd; do
     [[ -n $pid ]] && kill "$pid" 2>/dev/null
 done <<<"$snap"
 
@@ -160,7 +186,7 @@ open -a Rex
 
 opencode service start >/dev/null 2>&1 || log "opencode service start failed"
 
-while IFS=$'\t' read -r sid bid pid cmd busy; do
+while IFS=$'\t' read -r sid bid pid cmd busy title cwd; do
     [[ -z $sid ]] && continue
     if wait_until 100 pane_idle "$sid" "$bid"; then
         log "resume ${bid: -6} -> $cmd"
