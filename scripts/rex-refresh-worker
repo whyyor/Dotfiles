@@ -83,6 +83,33 @@ attach("'"$1"'")
 rex.block.call(term, "write", { session_id = "'"$1"'", block_id = "'"$2"'", data = "'"$3"'\r" })' >/dev/null
 }
 
+# one-off opencode db maintenance, requested by creating $state/db-maintenance (contents: options, one per line)
+#   drop-legacy  delete the pre-v2 session/message/part copy (every chat also lives in session_v2)
+# runs while every opencode process is stopped: backup, optional cleanup, VACUUM, integrity check
+db_maintenance() {
+    local req="$state/db-maintenance" db="$HOME/.local/share/opencode/opencode.db" bak opts
+    [[ -f $req ]] || return 0
+    opts=$(cat "$req")
+    rm -f "$req"
+
+    # anything that could still hold the db open
+    pkill -x opencode-native
+    pkill -f "/.local/lib/opencode-native/opencode"
+    wait_until 50 gone -f "/.local/lib/opencode-native/opencode" || pkill -9 -f "/.local/lib/opencode-native/opencode"
+
+    bak="$db.bak-$(date +%Y%m%d-%H%M%S)"
+    log "db: backup -> $bak ($(du -h "$db" | cut -f1))"
+    sqlite3 "$db" ".backup '$bak'" || {
+        log "db: backup failed, maintenance skipped"
+        return 1
+    }
+    if grep -qx drop-legacy <<<"$opts"; then
+        sqlite3 "$db" "PRAGMA foreign_keys=ON; DELETE FROM session;" && log "db: dropped legacy session/message/part copy"
+    fi
+    sqlite3 "$db" "PRAGMA wal_checkpoint(TRUNCATE); VACUUM;" || log "db: VACUUM failed"
+    log "db: integrity $(sqlite3 "$db" 'PRAGMA quick_check;') ($(du -h "$db" | cut -f1) now)"
+}
+
 pgrep -xq Rex || {
     log "rex not running, skip"
     exit 0
@@ -119,6 +146,8 @@ pkill -f 'opencode-pty daemon'
 while IFS=$'\t' read -r sid bid pid cmd busy; do
     [[ -n $pid ]] && kill "$pid" 2>/dev/null
 done <<<"$snap"
+
+db_maintenance
 
 # the server never stops, so the app reattaches to every session as it was
 osascript -e 'tell application "Rex" to quit' >/dev/null 2>&1
