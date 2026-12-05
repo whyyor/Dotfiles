@@ -1,27 +1,41 @@
--- LSP Zero - Don't know what's it's doing
-local lsp_zero = require("lsp-zero")
+-- What lsp-zero used to do, with plain Neovim APIs: its default keys (only where nothing else is mapped, like
+-- its preserve_mappings), rounded borders, sign text. Formatting moved to conform; word highlight is vim-illuminate
+vim.o.winborder = "rounded"
 
-lsp_zero.on_attach(function(client, bufnr)
-	lsp_zero.default_keymaps({ buffer = bufnr })
-	lsp_zero.highlight_symbol(client, bufnr)
-	lsp_zero.buffer_autoformat()
-end)
+vim.api.nvim_create_autocmd("LspAttach", {
+	group = vim.api.nvim_create_augroup("user.lsp.attach", { clear = true }),
+	callback = function(args)
+		local buf = args.buf
+		local client = vim.lsp.get_client_by_id(args.data.client_id)
 
-lsp_zero.ui({
-	float_border = "rounded",
-	sign_text = {
-		error = "✘",
-		warn = "▲",
-		hint = "⚑",
-		info = "»",
-	},
+		-- big files get no LSP (see options.lua)
+		if vim.b[buf].bigfile and client then
+			vim.schedule(function() vim.lsp.buf_detach_client(buf, client.id) end)
+			return
+		end
+
+		local function map(lhs, rhs, desc)
+			if vim.fn.mapcheck(lhs, "n") == "" then
+				vim.keymap.set("n", lhs, rhs, { buffer = buf, desc = desc })
+			end
+		end
+		map("gD", vim.lsp.buf.declaration, "Declaration")
+		map("go", vim.lsp.buf.type_definition, "Type definition")
+		map("gl", vim.diagnostic.open_float, "Line diagnostics")
+		map("<F2>", vim.lsp.buf.rename, "Rename")
+		map("<F3>", function() require("conform").format({ async = true, lsp_format = "fallback" }) end, "Format")
+		map("<F4>", vim.lsp.buf.code_action, "Code action")
+
+		-- folds from the server when it offers them; options.lua falls back to treesitter
+		if client and client:supports_method("textDocument/foldingRange") then
+			local win = vim.api.nvim_get_current_win()
+			vim.wo[win][0].foldexpr = "v:lua.vim.lsp.foldexpr()"
+		end
+	end,
 })
 
 -- Setup Mason to automatically install LSP servers
 require("mason").setup()
-
--- Null-ls Setup
-require("user/plugins/lsp/null-ls")
 
 require("mason-lspconfig").setup({
 	automatic_installation = true, -- Automatically install LSP servers.
@@ -41,13 +55,15 @@ require("mason-lspconfig").setup({
 		"tailwindcss",
 	},
 	-- Prevent duplicate Python servers if these are ever reinstalled
-	automatic_enable = { exclude = { "pyright", "pylsp" } },
+	-- stylua is a formatter (conform runs it); its LSP mode would be one more server per lua buffer
+	automatic_enable = { exclude = { "pyright", "pylsp", "stylua" } },
 })
 
 -- Non-LSP Mason tools (mason-lspconfig only handles servers)
 local registry = require("mason-registry")
 registry.refresh(function()
-	for _, name in ipairs({ "debugpy" }) do
+	-- prettierd + stylua feed conform (format on save); debugpy feeds nvim-dap
+	for _, name in ipairs({ "debugpy", "prettierd", "stylua" }) do
 		local ok, pkg = pcall(registry.get_package, name)
 		if ok and not pkg:is_installed() then
 			pkg:install()
@@ -58,24 +74,24 @@ end)
 require("user/plugins/lsp/html")
 -- Use vpn if they don't install for some reason
 
--- NOTE: formatting on save is handled by lsp_zero.buffer_autoformat() above,
--- which correctly hooks BufWritePre. A BufWritePost hook would format after
--- the file already hit disk, leaving a dirty buffer and unformatted file.
+-- NOTE: formatting on save is conform's (plugins/conform.lua), on BufWritePre so the file on disk is formatted.
 
--- Diagnostic configuration
+-- Diagnostic configuration; sign text is what lsp-zero's ui() set (sign_define no longer drives diagnostics)
 vim.diagnostic.config({
 	virtual_text = true,
 	underline = false,
 	float = {
 		source = true,
 	},
+	signs = {
+		text = {
+			[vim.diagnostic.severity.ERROR] = "✘",
+			[vim.diagnostic.severity.WARN] = "▲",
+			[vim.diagnostic.severity.HINT] = "⚑",
+			[vim.diagnostic.severity.INFO] = "»",
+		},
+	},
 })
-
--- Sign configuration
-vim.fn.sign_define("DiagnosticSignError", { text = "", texthl = "DiagnosticSignError" })
-vim.fn.sign_define("DiagnosticSignWarn", { text = "", texthl = "DiagnosticSignWarn" })
-vim.fn.sign_define("DiagnosticSignInfo", { text = "", texthl = "DiagnosticSignInfo" })
-vim.fn.sign_define("DiagnosticSignHint", { text = "", texthl = "DiagnosticSignHint" })
 
 -- INFO: Configure language servers here
 -- setup ts-server for all sorts of languages

@@ -46,7 +46,43 @@ vim.opt.splitright = true
 vim.opt.scrolloff = 16
 vim.opt.sidescrolloff = 16
 
-vim.opt.clipboard = "unnamedplus" -- Use system clipboard
+-- System clipboard. Naming the provider skips the slow detection on macOS (neovim#8631), and setting the option
+-- after startup keeps it off the startup path
+vim.g.clipboard = {
+	name = "pbcopy",
+	copy = { ["+"] = "pbcopy", ["*"] = "pbcopy" },
+	paste = { ["+"] = "pbpaste", ["*"] = "pbpaste" },
+	cache_enabled = 0,
+}
+vim.schedule(function()
+	vim.opt.clipboard = "unnamedplus"
+end)
+
+-- Folding without nvim-ufo: LSP folds when the server has them (lspconfig.lua), treesitter otherwise
+-- (treesitter.lua). Everything open by default
+vim.opt.foldlevel = 99
+vim.opt.foldlevelstart = 99
+vim.opt.foldenable = true
+vim.opt.foldtext = ""
+-- statuscol's old look: signs, then the line number right-aligned, no fold column
+vim.opt.statuscolumn = "%s%=%{v:relnum ? v:relnum : v:lnum} "
+
+-- Big files (logs, generated code): no treesitter, LSP, folds or undo history, the usual sources of hangs
+vim.api.nvim_create_autocmd("BufReadPre", {
+	group = vim.api.nvim_create_augroup("user.bigfile", { clear = true }),
+	callback = function(args)
+		local ok, stat = pcall(vim.uv.fs_stat, args.match)
+		if ok and stat and stat.size > 1.5 * 1024 * 1024 then
+			vim.b[args.buf].bigfile = true
+			vim.opt_local.foldmethod = "manual"
+			vim.opt_local.undofile = false
+			vim.opt_local.swapfile = false
+		end
+	end,
+})
+
+-- .arb (Flutter translations) are JSON; used to live in the none-ls config
+vim.filetype.add({ extension = { arb = "json" } })
 
 vim.opt.confirm = true            -- ask for confirmation instead of erroring
 

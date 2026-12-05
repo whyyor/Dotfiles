@@ -26,7 +26,10 @@ vim.api.nvim_create_autocmd({ "Filetype" }, {
 })
 
 -- Harpoon Keymaps
-vim.keymap.set("n", "<Leader>j", ":Telescope harpoon marks<CR>", { desc = "Open harpoon via telescope" })
+-- harpoon2's own menu; ":Telescope harpoon marks" was the harpoon 1 extension
+vim.keymap.set("n", "<Leader>j", function()
+	harpoon.ui:toggle_quick_menu(harpoon:list())
+end, { desc = "Harpoon marks" })
 vim.keymap.set("n", "<Leader>v", "<cmd>lua require('harpoon'):list():add()<cr>", { desc = "Mark file with harpoon" })
 vim.keymap.set(
 	"n",

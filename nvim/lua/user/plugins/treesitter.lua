@@ -51,7 +51,7 @@ vim.api.nvim_create_autocmd("FileType", {
 			Outline = true,
 			oil = true,
 		}
-		if skip[filetype] then
+		if skip[filetype] or vim.b[buf].bigfile then
 			return
 		end
 
@@ -62,9 +62,9 @@ vim.api.nvim_create_autocmd("FileType", {
 
 			vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 
+			-- treesitter folds as the fallback; LspAttach swaps in vim.lsp.foldexpr() when the server has folds
 			vim.wo.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 			vim.wo.foldmethod = "expr"
-			vim.wo.foldlevel = 99
 		end)
 	end,
 })

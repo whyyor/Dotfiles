@@ -28,21 +28,21 @@ dashboard.setup({
 				icon = "                 ",
 				shortcut = "SPC f",
 				desc = "Find file",
-				action = "Telescope find_files",
+				action = function() require("user.plugins.fzf").files() end,
 			},
 
 			{
 				icon = "               󱣹  ",
 				shortcut = "SPC h",
 				desc = "Recent files           ",
-				action = "Telescope oldfiles",
+				action = function() require("user.plugins.fzf").history() end,
 			},
 
 			{
 				icon = "               󰈞  ",
 				shortcut = "SPC g",
 				desc = "Grep Word",
-				action = "Telescope live_grep",
+				action = function() require("user.plugins.fzf").grep() end,
 			},
 		},
 		footer = {

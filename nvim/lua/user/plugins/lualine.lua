@@ -78,6 +78,13 @@ local function config_lualine(colors)
 
 	local diff = {
 		"diff",
+		-- reuse gitsigns' counts instead of lualine running its own git diff per buffer
+		source = function()
+			local g = vim.b.gitsigns_status_dict
+			if g then
+				return { added = g.added, modified = g.changed, removed = g.removed }
+			end
+		end,
 		color = { bg = colors.bg_dark, fg = colors.bg, gui = "bold" },
 		separator = { left = "", right = "" },
 		symbols = { added = " ", modified = " ", removed = " " },

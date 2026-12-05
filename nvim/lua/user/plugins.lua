@@ -1,5 +1,5 @@
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
+if not vim.uv.fs_stat(lazypath) then
 	vim.fn.system({
 		"git",
 		"clone",
@@ -11,6 +11,9 @@ if not vim.loop.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- the wiki lives here; vimwiki loads when a file in it opens
+local wiki = vim.fn.expand("~/notes")
+
 require("lazy").setup({
 	{
 		"tanvirtin/monokai.nvim",
@@ -19,26 +22,29 @@ require("lazy").setup({
 		end,
 	},
 
-	{ "tpope/vim-commentary" },
+	{ "tpope/vim-commentary", event = "VeryLazy" },
 
 	-- Add, change, and delete surrounding text.
 	-- ys means you surround so usage will be ysiw"" to surround a word
 	-- `cs'"` will change surrounding to "" and cs means change surround
 	-- ds means delete su
 	-- Even works with html and shit. Refer to docs for more
-	{ "tpope/vim-surround" },
+	{ "tpope/vim-surround", event = "VeryLazy" },
 
 	-- Useful commands like :Rename and :SudoWrite.
-	{ "tpope/vim-eunuch" },
+	{
+		"tpope/vim-eunuch",
+		cmd = { "Remove", "Delete", "Move", "Rename", "Copy", "Duplicate", "Chmod", "Mkdir", "Cfind", "Clocate", "Lfind", "Llocate", "SudoEdit", "SudoWrite", "Wall", "W" },
+	},
 
 	-- Pairs of handy bracket mappings, like [b and ]b.
-	{ "tpope/vim-unimpaired" },
+	{ "tpope/vim-unimpaired", event = "VeryLazy" },
 
 	-- Indent autodetection with editorconfig support.
-	{ "tpope/vim-sleuth" },
+	{ "tpope/vim-sleuth", event = { "BufReadPre", "BufNewFile" } },
 
 	-- Allow plugins to enable repeating of commands.
-	{ "tpope/vim-repeat" },
+	{ "tpope/vim-repeat", event = "VeryLazy" },
 
 	-- DAP - Helps debug application
 	{
@@ -68,24 +74,31 @@ require("lazy").setup({
 	},
 
 	-- Navigate seamlessly between Vim windows and Tmux panes.
-	{ "christoomey/vim-tmux-navigator" },
+	{ "christoomey/vim-tmux-navigator", event = "VeryLazy" },
 
 	-- Jump to the last location when opening a file.
-	{ "farmergreg/vim-lastplace" },
+	{ "farmergreg/vim-lastplace", event = "BufReadPre" },
 
 	-- Enable * searching with visually selected text.
-	{ "nelstrom/vim-visual-star-search" },
+	{ "nelstrom/vim-visual-star-search", event = "VeryLazy" },
 
 	-- Automatically create parent dirs when saving.
-	{ "jessarcher/vim-heritage" },
+	{ "jessarcher/vim-heritage", event = "VeryLazy" },
 
-	-- Highlight words selected
-	{ "RRethy/vim-illuminate", event = "VeryLazy" },
+	-- Highlight words selected; skips huge files so it never stalls them
+	{
+		"RRethy/vim-illuminate",
+		event = { "BufReadPost", "BufNewFile" },
+		config = function()
+			require("illuminate").configure({ large_file_cutoff = 5000, delay = 150 })
+		end,
+	},
 
-	-- Text objects for HTML
+	-- Text objects for HTML attributes
 	{
 		"whatyouhide/vim-textobj-xmlattr",
 		dependencies = "kana/vim-textobj-user",
+		ft = { "html", "htmldjango", "xml", "javascriptreact", "typescriptreact", "vue", "svelte", "astro" },
 	},
 
 	-- Automatically set the working directory to the project root.
@@ -101,8 +114,7 @@ require("lazy").setup({
 	-- Automatically add closing
 	{
 		"windwp/nvim-autopairs",
-		-- This was written in lua so we do this config thing
-		event = "VeryLazy",
+		event = "InsertEnter",
 		config = function()
 			require("nvim-autopairs").setup()
 		end,
@@ -111,14 +123,15 @@ require("lazy").setup({
 	-- All closing buffers without closing the split
 	{
 		"famiu/bufdelete.nvim",
-		event = "VeryLazy",
+		cmd = { "Bdelete", "Bwipeout" },
 	},
 
 	-- Split arrays and methods onto multiple lines, or join them back up.
 	-- we use keys `gS` to split and `gJ` to join backup
 	{
 		"AndrewRadev/splitjoin.vim",
-		config = function()
+		keys = { "gS", "gJ" },
+		init = function()
 			vim.g.splitjoin_html_attributes_bracket_on_new_line = 1
 			vim.g.splitjoin_trailing_comma = 1
 			vim.g.splitjoin_php_method_chain_full = 1
@@ -129,26 +142,35 @@ require("lazy").setup({
 	{
 		"sickill/vim-pasta",
 		event = "VeryLazy",
-		config = function()
+		init = function()
 			vim.g.pasta_disabled_filetypes = { "fugitive" }
 		end,
 	},
 
-	-- Fuzzy finder
+	-- Fuzzy finder (replaced telescope + its five extensions)
 	{
-		"nvim-telescope/telescope.nvim",
-		event = "VeryLazy",
-		dependencies = {
-			"nvim-lua/plenary.nvim",
-			"kyazdani42/nvim-web-devicons",
-			"nvim-telescope/telescope-live-grep-args.nvim",
-			{ "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
-			"kdheepak/lazygit.nvim",
-			"nvim-telescope/telescope-frecency.nvim",
-			"nvim-telescope/telescope-ui-select.nvim",
+		"ibhagwan/fzf-lua",
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		cmd = "FzfLua",
+		-- stylua: ignore
+		keys = {
+			{ "<leader>f", function() require("user.plugins.fzf").files() end, desc = "Find files" },
+			{ "<leader>F", function() require("user.plugins.fzf").all_files() end, desc = "Find all files" },
+			{ "<leader>b", function() require("user.plugins.fzf").buffers() end, desc = "Show buffers" },
+			{ "<leader>g", function() require("user.plugins.fzf").grep() end, desc = "Live grep" },
+			{ "<leader>h", function() require("user.plugins.fzf").history() end, desc = "File history" },
+			{ "<leader>ws", function() require("user.plugins.fzf").symbols() end, desc = "Document symbols" },
 		},
+		-- code actions and other vim.ui.select callers open in fzf-lua, loading it on first use
+		init = function()
+			vim.ui.select = function(...)
+				require("lazy").load({ plugins = { "fzf-lua" } })
+				require("fzf-lua").register_ui_select()
+				return vim.ui.select(...)
+			end
+		end,
 		config = function()
-			require("user/plugins/telescope")
+			require("user.plugins.fzf").setup()
 		end,
 	},
 
@@ -158,14 +180,14 @@ require("lazy").setup({
 			require("user/plugins/oil")
 		end,
 		dependencies = { { "nvim-mini/mini.icons", opts = {} } },
-		opts = {},
 		lazy = false,
 	},
 
 	-- A Status line.
 	{
 		"nvim-lualine/lualine.nvim",
-		dependencies = "kyazdani42/nvim-web-devicons",
+		event = "VeryLazy",
+		dependencies = "nvim-tree/nvim-web-devicons",
 		config = function()
 			require("user/plugins/lualine")
 		end,
@@ -180,10 +202,11 @@ require("lazy").setup({
 		end,
 	},
 
-	-- Lazygit
+	-- Lazygit (used to load only as a telescope dependency, so <leader>l waited for telescope)
 	{
 		"kdheepak/lazygit.nvim",
-		lazy = true,
+		cmd = { "LazyGit", "LazyGitCurrentFile", "LazyGitFilter", "LazyGitFilterCurrentFile" },
+		keys = { { "<leader>l", "<cmd>LazyGit<CR>", desc = "Open LazyGit" } },
 		dependencies = {
 			"nvim-lua/plenary.nvim",
 		},
@@ -219,11 +242,11 @@ require("lazy").setup({
 		end,
 	},
 
-	-- Language Server Protocol.
+	-- Language Server Protocol (lsp-zero dropped: its keys/signs/borders live in lspconfig.lua now)
 	{
 		"neovim/nvim-lspconfig",
+		event = { "BufReadPre", "BufNewFile" },
 		dependencies = {
-			"VonHeikemen/lsp-zero.nvim",
 			"williamboman/mason.nvim",
 			"williamboman/mason-lspconfig.nvim",
 			"b0o/schemastore.nvim",
@@ -233,22 +256,22 @@ require("lazy").setup({
 		end,
 	},
 
-	-- Mason null-ls ensure installer, also installs none-ls
+	{ "williamboman/mason.nvim", cmd = "Mason" },
+
+	-- Format on save (replaced none-ls + mason-null-ls + lsp-zero autoformat)
 	{
-		"jay-babu/mason-null-ls.nvim",
-		event = { "BufReadPre", "BufNewFile" },
-		dependencies = {
-			"williamboman/mason.nvim",
-			"nvimtools/none-ls.nvim",
-		},
+		"stevearc/conform.nvim",
+		event = "BufWritePre",
+		cmd = "ConformInfo",
 		config = function()
-			require("user/plugins/mason-null-ls")
+			require("user/plugins/conform")
 		end,
 	},
 
 	-- Completion
 	{
 		"hrsh7th/nvim-cmp",
+		event = { "InsertEnter", "CmdlineEnter" },
 		dependencies = {
 			"hrsh7th/cmp-nvim-lsp",
 			"hrsh7th/cmp-nvim-lsp-signature-help",
@@ -263,35 +286,19 @@ require("lazy").setup({
 		end,
 	},
 
-	-- Manages gitsigns and githistory previews
+	-- Git signs and hunk actions (replaced vgit)
 	{
-		"tanvirtin/vgit.nvim",
-		dependencies = { "nvim-lua/plenary.nvim", "nvim-tree/nvim-web-devicons" },
-		-- Lazy loading on 'VimEnter' event is necessary.
-		event = "VimEnter",
+		"lewis6991/gitsigns.nvim",
+		event = { "BufReadPre", "BufNewFile" },
 		config = function()
-			require("user/plugins/vgit")
+			require("user/plugins/gitsigns")
 		end,
-	},
-
-	-- UFO
-	{
-		"kevinhwang91/nvim-ufo",
-		event = "VeryLazy",
-		dependencies = {
-			"kevinhwang91/promise-async",
-			"luukvbaal/statuscol.nvim",
-		},
-		config = function()
-			require("user/plugins/ufo")
-		end,
-		-- fold toggle using 'za'
 	},
 
 	-- TODO Comments
 	{
 		"folke/todo-comments.nvim",
-		event = "VeryLazy",
+		event = { "BufReadPost", "BufNewFile" },
 		dependencies = { "nvim-lua/plenary.nvim" },
 		config = function()
 			require("user/plugins/todo-comments")
@@ -301,15 +308,13 @@ require("lazy").setup({
 	-- Trouble to toggle diagnostics at bottom
 	{
 		"folke/trouble.nvim",
-		event = "VeryLazy",
+		cmd = "Trouble",
+		keys = { "<leader>pp" },
 		dependencies = { "nvim-tree/nvim-web-devicons" },
 		config = function()
 			require("user/plugins/trouble")
 		end,
 	},
-
-	-- Wilder - better popup menu
-	{ "gelguy/wilder.nvim", event = "VeryLazy" },
 
 	-- Harpoon
 	{
@@ -322,13 +327,9 @@ require("lazy").setup({
 		end,
 	},
 
-	-- Copilot
-	-- { "github/copilot.vim" },
-
 	--- Flash
 	{
 		"folke/flash.nvim",
-		event = "VeryLazy",
 		opts = {},
 		-- stylua: ignore
 		keys = {
@@ -354,18 +355,12 @@ require("lazy").setup({
 	},
 
 	-- Prisma
-	{ "prisma/vim-prisma" },
-
-	-- Smooth scrolling
-	{
-		"karb94/neoscroll.nvim",
-		opts = {},
-	},
+	{ "prisma/vim-prisma", ft = "prisma" },
 
 	-- Leetcode
-
 	{
 		"kawre/leetcode.nvim",
+		cmd = "Leet",
 		build = ":TSUpdate html",
 		dependencies = {
 			"nvim-lua/plenary.nvim",
@@ -379,6 +374,10 @@ require("lazy").setup({
 	----------------------------- Vim Wiki ---------------------------------
 	{
 		"vimwiki/vimwiki",
+		-- loads for files in the wiki, or its index keys; init still sets its globals at startup
+		event = { "BufReadPre " .. wiki .. "/*", "BufNewFile " .. wiki .. "/*" },
+		cmd = { "VimwikiIndex", "VimwikiTabIndex", "VimwikiDiaryIndex", "VimwikiMakeDiaryNote" },
+		keys = { "<leader>ww", "<leader>wt", "<leader>wi", "<leader>w<leader>w" },
 		init = function()
 			require("user.plugins.vimwiki").setup()
 		end,
@@ -389,21 +388,29 @@ require("lazy").setup({
 		-- Not using original clipboard-image due to check-health bug
 		-- "ekickx/clipboard-image.nvim",
 		"dfendr/clipboard-image.nvim",
+		cmd = "PasteImg",
 		config = function()
 			require("user/plugins/clipboard-image")
 		end,
 	},
 
-	-- Add this to your plugin configuration section
 	{
 		"OXY2DEV/markview.nvim",
+		ft = { "markdown", "quarto", "rmd", "vimwiki" },
 		config = function()
 			require("user/plugins/markdown")
 		end,
-		event = "VeryLazy",
 		dependencies = {
 			"nvim-treesitter/nvim-treesitter",
 			"nvim-tree/nvim-web-devicons",
 		},
 	},
+}, {
+	performance = {
+		rtp = {
+			-- built-ins this config never uses; oil replaces netrw
+			disabled_plugins = { "gzip", "netrwPlugin", "tarPlugin", "tohtml", "tutor", "zipPlugin" },
+		},
+	},
+	change_detection = { notify = false },
 })
