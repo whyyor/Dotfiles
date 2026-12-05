@@ -9,6 +9,10 @@ export PATH="/run/current-system/sw/bin:/opt/homebrew/bin:/usr/bin:/bin"
 
 rex="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
 
+# a parent started from inside a Rex pane (e.g. aerospace relaunched there) passes that pane's REX_BLOCK down;
+# once the pane is gone, `rex do` refuses with "block target default is ambiguous"
+unset REX_BLOCK REX_SESSION REX_CLIENT
+
 open -a Rex
 
 # each app restart leaves its old connection behind as "lost", so target the live app explicitly
