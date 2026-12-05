@@ -90,12 +90,8 @@ in {
     "Workspace.terminalSelectionBackground" = "theme";
     "Workspace.terminalSelectionRoundedCorners" = true;
     "Workspace.terminalSmoothScrolling" = true;
-    "Workspace.usesAdvancedCustomization" = true;
-    "Workspace.usesStandardInactiveWindowPaneStyles" = true;
-    "Workspace.windowBlurPercent" = 40;
-    "Workspace.windowBrightnessPercent" = 0;
-    "Workspace.windowSaturationPercent" = 100;
-    "Workspace.windowTransparencyPercent" = 10;
+    # no window transparency/blur: it never showed, and blur kept WindowServer busy (nvim lag)
+    "Workspace.usesAdvancedCustomization" = false;
     "Onboarding.firstRun" = "done";
     RexAppUpdateChannel = "snapshot";
   };

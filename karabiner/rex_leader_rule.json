@@ -1,0 +1,19 @@
+{
+  "description": "Rex: ctrl+space peeks the tab bar (opt+cmd+t, Reveal Toolbar) then starts the ctrl+space leader sequence",
+  "manipulators": [
+    {
+      "type": "basic",
+      "from": {
+        "key_code": "spacebar",
+        "modifiers": { "mandatory": ["control"] }
+      },
+      "to": [
+        { "key_code": "t", "modifiers": ["left_option", "left_command"] },
+        { "key_code": "spacebar", "modifiers": ["left_control"] }
+      ],
+      "conditions": [
+        { "type": "frontmost_application_if", "bundle_identifiers": ["^com\\.superlogical\\.rex$"] }
+      ]
+    }
+  ]
+}

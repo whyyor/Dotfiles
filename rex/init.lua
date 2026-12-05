@@ -1,20 +1,10 @@
--- Leader: ctrl+space peeks the tab bar and arms a one-key "leader" mode; every leader key is bound as leader/<key>
--- (a key-sequence prefix can't run an action itself, a mode entry can). exclusive: stray keys don't type, esc cancels
-rex.mode("leader", { exclusive = true })
-
-rex.action{
-  name  = "leader",
-  title = "Leader (Peek Tabs)",
-  run   = function(ctx, args)
-    rex.client.queue("client.toolbar.reveal")
-    rex.client.queue("client.mode.enter", { name = "leader", once = true })
-  end,
-}
-
-rex.bind("ctrl+space", "leader")
+-- Leader: ctrl+space starts key sequences (ctrl+space>x). Not a key mode: modes always show the hints panel,
+-- sequences honour "hide key hints"; the app resolves them itself, so fast typing never leaks into the pane.
+-- Peeking tabs on the prefix is done by Karabiner (karabiner/rex_leader_rule.json): in Rex, ctrl+space is sent as
+-- opt+cmd+t (Reveal Toolbar) then ctrl+space, since a sequence prefix can't run an action itself.
 
 -- Leader + t: just peek the tab bar
-rex.bind("leader/t", "client.toolbar.reveal")
+rex.bind("ctrl+space>t", "client.toolbar.reveal")
 
 -- Leader + n / p: switch tab, then show the tab bar briefly
 rex.action{
@@ -40,19 +30,19 @@ rex.unbind("cmd+k")
 
 -- Command palette moves from shift+cmd+p to leader + ;
 rex.unbind("shift+cmd+p")
-rex.bind("leader/;", "client.palette.toggle")
+rex.bind("ctrl+space>;", "client.palette.toggle")
 
 -- Leader + v: split side by side (vim :vsplit)
-rex.bind("leader/v", "pane.split.right")
+rex.bind("ctrl+space>v", "pane.split.right")
 
 -- Leader + h/j/k/l: move between panes
-rex.bind("leader/h", "pane.focus.left")
-rex.bind("leader/j", "pane.focus.down")
-rex.bind("leader/k", "pane.focus.up")
-rex.bind("leader/l", "pane.focus.right")
+rex.bind("ctrl+space>h", "pane.focus.left")
+rex.bind("ctrl+space>j", "pane.focus.down")
+rex.bind("ctrl+space>k", "pane.focus.up")
+rex.bind("ctrl+space>l", "pane.focus.right")
 
 -- Leader + [: vim-style copy mode (like tmux/ghostty)
-rex.bind("leader/[", "pane.copy_mode.enter")
+rex.bind("ctrl+space>[", "pane.copy_mode.enter")
 
 -- Leader + c (and cmd+t): new tab, then show the tab bar briefly
 rex.action{
@@ -64,7 +54,7 @@ rex.action{
   end,
 }
 
-rex.bind("leader/c", "tab_new_reveal")
+rex.bind("ctrl+space>c", "tab_new_reveal")
 rex.bind("cmd+t", "tab_new_reveal")
 
 -- Leader + 1..9: go to that tab, then show the tab bar briefly (herdr's numbered tabs)
@@ -79,7 +69,7 @@ rex.action{
 }
 
 for i = 1, 9 do
-  rex.bind("leader/" .. i, "tab_goto_reveal", { index = i })
+  rex.bind("ctrl+space>" .. i, "tab_goto_reveal", { index = i })
 end
 
 -- Leader + N / P: move the current tab forward / back, then show the tab bar so you see where it landed
@@ -93,11 +83,11 @@ rex.action{
   end,
 }
 
-rex.bind("leader/shift+n", "tab_move_reveal", { direction = "forward" })
-rex.bind("leader/shift+p", "tab_move_reveal", { direction = "backward" })
+rex.bind("ctrl+space>shift+n", "tab_move_reveal", { direction = "forward" })
+rex.bind("ctrl+space>shift+p", "tab_move_reveal", { direction = "backward" })
 
-rex.bind("leader/n", "tab_next_reveal")
-rex.bind("leader/p", "tab_prev_reveal")
+rex.bind("ctrl+space>n", "tab_next_reveal")
+rex.bind("ctrl+space>p", "tab_prev_reveal")
 
 -- Leader + F: fuzzy-find a folder, then open or create a session named after it
 local home = os.getenv("HOME")
@@ -347,8 +337,8 @@ rex.action{
 }
 
 -- Rex's own picker (centred); the built-in View Activity refuses with "isn't available here right now"
-rex.bind("leader/a", "agents")
-rex.bind("leader/shift+f", "sessionizer")
+rex.bind("ctrl+space>a", "agents")
+rex.bind("ctrl+space>shift+f", "sessionizer")
 
 -- centred-palette session picker; unbound in favour of the built-in top-left one, still in the palette
 rex.action{
@@ -377,7 +367,7 @@ rex.action{
   end,
 }
 
-rex.bind("leader/s", "session.switch")
+rex.bind("ctrl+space>s", "session.switch")
 
 -- Leader + u: toggle a floating scratch shell per session (adapted from gist abizer/ce462d8b)
 -- hiding detaches it instead of closing, so the shell and its scrollback keep running
@@ -426,7 +416,9 @@ rex.action{
   end,
 }
 
-rex.bind("leader/u", "scratch_toggle")
+rex.bind("ctrl+space>u", "scratch_toggle")
 
 -- Pressing ctrl+space twice still sends ctrl+space to the program in the terminal
-rex.bind("leader/ctrl+space", "pane.send_key", { key = "ctrl+space" })
+rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
+-- with Karabiner's peek, the second ctrl+space arrives as opt+cmd+t, ctrl+space
+rex.bind("ctrl+space>alt+cmd+t>ctrl+space", "pane.send_key", { key = "ctrl+space" })
