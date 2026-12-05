@@ -76,7 +76,7 @@ in {
     "Workspace.allowsTerminalNotifications" = true;
     "Workspace.animationStyle" = "natural";
     "Workspace.inactivePaneFadeMode" = "both";
-    "Workspace.appIcon" = "spook";
+    "Workspace.appIcon" = "default"; # Rexie (Dynamic): macOS picks default/dark/clear from its icon style
     "Workspace.cursorShadersEnabled" = true;
     "Workspace.cursorShader" = "frozen";
     "Workspace.terminalFontName" = "JetBrainsMono Nerd Font Mono";
