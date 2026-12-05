@@ -268,21 +268,13 @@ require("lazy").setup({
 		end,
 	},
 
-	-- Completion
+	-- Completion (replaced nvim-cmp, its 6 sources, LuaSnip and lspkind); version pin pulls the prebuilt Rust fuzzy
 	{
-		"hrsh7th/nvim-cmp",
+		"saghen/blink.cmp",
+		version = "1.*",
 		event = { "InsertEnter", "CmdlineEnter" },
-		dependencies = {
-			"hrsh7th/cmp-nvim-lsp",
-			"hrsh7th/cmp-nvim-lsp-signature-help",
-			"hrsh7th/cmp-buffer",
-			"hrsh7th/cmp-path",
-			"L3MON4D3/LuaSnip",
-			"saadparwaiz1/cmp_luasnip",
-			"onsails/lspkind-nvim",
-		},
 		config = function()
-			require("user/plugins/cmp")
+			require("user/plugins/blink")
 		end,
 	},
 

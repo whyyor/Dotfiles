@@ -34,6 +34,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
 	end,
 })
 
+-- tell every server what blink.cmp can do (snippets, resolve...); lsp-zero used to fill this in from nvim-cmp
+vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
+
 -- Setup Mason to automatically install LSP servers
 require("mason").setup()
 
