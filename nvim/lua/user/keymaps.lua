@@ -27,8 +27,16 @@ vim.keymap.set("i", ",,", "<Esc>A,")
 -- Quickly clear search highlighting.
 vim.keymap.set("n", "<Leader>k", ":nohlsearch<CR>")
 
--- autosave on buffer change
-vim.cmd("autocmd BufHidden * silent! :wa")
+-- autosave on buffer change, as-is: vim.g.autosaving makes conform and the go/python import organizers skip,
+-- so jumping away to read docs never strips an import you haven't used yet. :w / <Leader>s still format
+vim.api.nvim_create_autocmd("BufHidden", {
+	group = vim.api.nvim_create_augroup("user.autosave", { clear = true }),
+	callback = function()
+		vim.g.autosaving = true
+		vim.cmd("silent! wall")
+		vim.g.autosaving = false
+	end,
+})
 
 -- Exit
 vim.keymap.set("n", "<Leader>x", ":q<CR>")

@@ -26,7 +26,8 @@ require("conform").setup({
 		lua = { "stylua" },
 	},
 	format_on_save = function(buf)
-		if vim.b[buf].bigfile then
+		-- autosave (keymaps.lua) writes as-is; only your own :w formats
+		if vim.b[buf].bigfile or vim.g.autosaving then
 			return
 		end
 		return { timeout_ms = 1000, lsp_format = "fallback" }

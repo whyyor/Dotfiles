@@ -161,6 +161,9 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 	pattern = "*.py",
 	group = vim.api.nvim_create_augroup("user.python.imports", { clear = true }),
 	callback = function(args)
+		if vim.g.autosaving then
+			return
+		end
 		local client = vim.lsp.get_clients({ bufnr = args.buf, name = "ruff" })[1]
 		if not client then
 			return
@@ -235,6 +238,9 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 	pattern = "*.go",
 	group = vim.api.nvim_create_augroup("user.go.imports", { clear = true }),
 	callback = function(args)
+		if vim.g.autosaving then
+			return
+		end
 		local params = vim.lsp.util.make_range_params(0, "utf-8")
 		params.context = { only = { "source.organizeImports" }, diagnostics = {} }
 		local res = vim.lsp.buf_request_sync(args.buf, "textDocument/codeAction", params, 1000)
