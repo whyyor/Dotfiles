@@ -350,6 +350,13 @@ require("lazy").setup({
 	-- Prisma
 	{ "prisma/vim-prisma", ft = "prisma" },
 
+	-- Smooth scrolling; loads on the first scroll key instead of at startup
+	{
+		"karb94/neoscroll.nvim",
+		keys = { "<C-u>", "<C-d>", "<C-b>", "<C-f>", "<C-y>", "<C-e>", "zt", "zz", "zb" },
+		opts = {},
+	},
+
 	-- Leetcode
 	{
 		"kawre/leetcode.nvim",
