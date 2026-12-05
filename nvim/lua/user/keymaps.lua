@@ -94,6 +94,6 @@ vim.keymap.set("n", "[w", diagnostic_goto(false, "WARN"), { desc = "Prev Warning
 vim.keymap.set("n", "gd", "<cmd>lua vim.lsp.buf.definition()<CR>")
 vim.keymap.set("n", "gi", function() require("user.plugins.fzf").implementations() end)
 vim.keymap.set("n", "gr", function() require("user.plugins.fzf").references() end)
-vim.keymap.set("n", "K", function() vim.lsp.buf.hover({ border = "rounded" }) end)
+vim.keymap.set("n", "K", "<cmd>lua vim.lsp.buf.hover()<CR>")
 vim.keymap.set("n", "<Leader>ca", "<cmd>lua vim.lsp.buf.code_action()<CR>")
 vim.keymap.set("n", "<Leader>rn", "<cmd>lua vim.lsp.buf.rename()<CR>")
