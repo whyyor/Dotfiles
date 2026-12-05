@@ -9,11 +9,14 @@ function M.setup()
 			height = 0.9,
 			width = 0.95,
 			border = "solid",
+			-- just the title pill, no "h"/"i" flag badges next to it
+			title_flags = false,
 			preview = { layout = "horizontal", horizontal = "right:50%", border = "solid", scrollbar = false },
 		},
 		fzf_opts = { ["--layout"] = "reverse", ["--prompt"] = "   ", ["--pointer"] = " " },
 		fzf_colors = true,
-		files = { cmd = "rg --files --hidden --sortr=modified " .. ignore, git_icons = false },
+		-- telescope's plain search prompt instead of the cwd path
+		files = { cmd = "rg --files --hidden --sortr=modified " .. ignore, git_icons = false, cwd_prompt = false, prompt = "   " },
 		grep = { rg_opts = "--hidden --column --line-number --no-heading --color=always --smart-case " .. ignore },
 		buffers = { sort_lastused = true, previewer = false },
 		oldfiles = { cwd_only = true, include_current_session = true },

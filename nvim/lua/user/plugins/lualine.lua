@@ -252,6 +252,8 @@ local colors = {
 	white = "#ffffff",
 }
 config_lualine(colors)
-vim.o.laststatus = vim.g.lualine_laststatus
+-- one statusline for the whole screen (globalstatus); the old `= vim.g.lualine_laststatus` was nil, which reset
+-- laststatus to 2 and gave every window (pickers too) its own bar once lualine started loading lazily
+vim.o.laststatus = 3
 
 vim.cmd("highlight LualineSeparator guibg=" .. "NONE" .. " guifg=" .. "NONE")

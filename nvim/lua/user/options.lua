@@ -90,6 +90,9 @@ vim.opt.signcolumn = "yes:2"
 
 vim.o.cmdheight = 0
 
+-- one global statusline from the start, so nothing flashes per-window bars before lualine loads
+vim.o.laststatus = 3
+
 vim.opt.undofile = true       -- persistent undo
 vim.opt.backup = true         -- automatically save a backup file
 vim.opt.backupdir:remove(".") -- keep backups out of the current directory
