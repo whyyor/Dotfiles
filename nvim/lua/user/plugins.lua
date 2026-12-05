@@ -165,7 +165,8 @@ require("lazy").setup({
 		init = function()
 			vim.ui.select = function(...)
 				require("lazy").load({ plugins = { "fzf-lua" } })
-				require("fzf-lua").register_ui_select()
+				-- telescope's ui-select was a small dropdown, not the full picker
+				require("fzf-lua").register_ui_select({ winopts = { height = 0.4, width = 0.5, preview = { hidden = true } } })
 				return vim.ui.select(...)
 			end
 		end,
@@ -272,7 +273,7 @@ require("lazy").setup({
 	{
 		"saghen/blink.cmp",
 		version = "1.*",
-		event = { "InsertEnter", "CmdlineEnter" },
+		event = "InsertEnter",
 		config = function()
 			require("user/plugins/blink")
 		end,

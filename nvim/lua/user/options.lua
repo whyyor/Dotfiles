@@ -64,8 +64,11 @@ vim.opt.foldlevel = 99
 vim.opt.foldlevelstart = 99
 vim.opt.foldenable = true
 vim.opt.foldtext = ""
--- statuscol's old look: signs, then the line number right-aligned, no fold column
-vim.opt.statuscolumn = "%s%=%{v:relnum ? v:relnum : v:lnum} "
+-- statuscol's old look: signs, then the line number right-aligned (current line too), no fold column;
+-- windows with numbers off (pickers, terminals, dashboard) show none, like statuscol did
+vim.opt.statuscolumn = "%s%=%{&nu || &rnu ? (&rnu && v:relnum ? v:relnum : v:lnum) . ' ' : ''}"
+-- ufo left folded lines blank after the text instead of filling them with dots
+vim.opt.fillchars:append({ fold = " " })
 
 -- Big files (logs, generated code): no treesitter, LSP, folds or undo history, the usual sources of hangs
 vim.api.nvim_create_autocmd("BufReadPre", {

@@ -10,6 +10,12 @@ gs.setup({
 		changedelete = { text = "│" },
 	},
 	attach_to_untracked = false,
+	-- vgit didn't draw staged lines differently
+	signs_staged_enable = false,
+	-- vgit's live blame: author, time and message at the end of the current line
+	current_line_blame = true,
+	current_line_blame_opts = { delay = 300 },
+	current_line_blame_formatter = "<author> • <author_time:%R> • <summary>",
 	-- vgit mapped these globally, so in git files they took over gr/gs (LSP references stays on gr elsewhere)
 	on_attach = function(buf)
 		local map = function(lhs, rhs, desc)
@@ -33,3 +39,5 @@ local hl = vim.api.nvim_set_hl
 hl(0, "GitSignsAdd", { fg = "#acd385" })
 hl(0, "GitSignsChange", { fg = "#D7D7D7" })
 hl(0, "GitSignsDelete", { fg = "#f65a81" })
+-- vgit drew its live blame with Comment
+hl(0, "GitSignsCurrentLineBlame", { link = "Comment" })

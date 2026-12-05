@@ -11,6 +11,8 @@ require("blink.cmp").setup({
 		["<CR>"] = { "accept", "fallback" },
 	},
 	appearance = {
+		-- reuse the CmpItemKind*/CmpItemAbbrMatch colors monokai already defines for nvim-cmp
+		use_nvim_cmp_as_default = true,
 		kind_icons = {
 			Text = "󱄽",
 			Method = "",
@@ -45,13 +47,29 @@ require("blink.cmp").setup({
 		menu = {
 			border = "solid",
 			scrollbar = false,
+			-- cmp's winhighlight: transparent menu, theme's PmenuSel for the picked row
+			winhighlight = "Normal:None,FloatBorder:None,CursorLine:PmenuSel,Search:None",
 			-- cmp's layout: kind icon + kind, then the word, then [LSP]/[Buffer]/...
-			draw = { columns = { { "kind_icon", "kind", gap = 1 }, { "label", "label_description", gap = 1 }, { "source_name" } } },
+			draw = {
+				columns = { { "kind_icon", "kind", gap = 1 }, { "label", "label_description", gap = 1 }, { "source_name" } },
+				components = {
+					source_name = { text = function(ctx) return "[" .. ctx.source_name .. "]" end },
+				},
+			},
 		},
-		documentation = { auto_show = true, window = { border = "solid", scrollbar = false } },
+		documentation = {
+			auto_show = true,
+			window = {
+				border = "solid",
+				scrollbar = false,
+				winhighlight = "Normal:None,FloatBorder:None,CursorLine:None,Search:None",
+			},
+		},
 		ghost_text = { enabled = true },
 	},
-	signature = { enabled = true, window = { border = "solid" } },
+	-- cmp never had its own signature window or cmdline menu; keep the native wildmenu and K/hover for those
+	signature = { enabled = false },
+	cmdline = { enabled = false },
 	sources = {
 		default = { "lsp", "snippets", "buffer", "path" },
 		providers = {

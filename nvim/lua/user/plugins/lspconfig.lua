@@ -1,6 +1,5 @@
 -- What lsp-zero used to do, with plain Neovim APIs: its default keys (only where nothing else is mapped, like
--- its preserve_mappings), rounded borders, sign text. Formatting moved to conform; word highlight is vim-illuminate
-vim.o.winborder = "rounded"
+-- its preserve_mappings), rounded hover/diagnostic floats, sign text. Formatting is conform; word highlight is illuminate
 
 vim.api.nvim_create_autocmd("LspAttach", {
 	group = vim.api.nvim_create_augroup("user.lsp.attach", { clear = true }),
@@ -85,6 +84,7 @@ vim.diagnostic.config({
 	underline = false,
 	float = {
 		source = true,
+		border = "rounded",
 	},
 	signs = {
 		text = {

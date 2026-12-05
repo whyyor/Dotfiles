@@ -11,7 +11,14 @@ function M.setup()
 			border = "solid",
 			-- just the title pill, no "h"/"i" flag badges next to it
 			title_flags = false,
-			preview = { layout = "horizontal", horizontal = "right:50%", border = "solid", scrollbar = false },
+			preview = {
+				layout = "horizontal",
+				horizontal = "right:50%",
+				border = "solid",
+				scrollbar = false,
+				-- telescope's preview had no line numbers
+				winopts = { number = false, relativenumber = false },
+			},
 		},
 		fzf_opts = { ["--layout"] = "reverse", ["--prompt"] = "   ", ["--pointer"] = " " },
 		fzf_colors = true,
