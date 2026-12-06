@@ -84,6 +84,31 @@ vim.api.nvim_create_autocmd("BufReadPre", {
 	end,
 })
 
+-- jump to where you left off when reopening a file (was vim-lastplace)
+vim.api.nvim_create_autocmd("BufReadPost", {
+	group = vim.api.nvim_create_augroup("user.lastplace", { clear = true }),
+	callback = function(args)
+		if vim.tbl_contains({ "gitcommit", "gitrebase" }, vim.bo[args.buf].filetype) then
+			return
+		end
+		local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
+		if mark[1] > 0 and mark[1] <= vim.api.nvim_buf_line_count(args.buf) then
+			pcall(vim.api.nvim_win_set_cursor, 0, mark)
+		end
+	end,
+})
+
+-- create missing parent folders on save (was vim-heritage); skips oil://, fugitive:// and other non-files
+vim.api.nvim_create_autocmd("BufWritePre", {
+	group = vim.api.nvim_create_augroup("user.mkdir", { clear = true }),
+	callback = function(args)
+		if args.match:match("^%w%w+:[\\/][\\/]") then
+			return
+		end
+		vim.fn.mkdir(vim.fn.fnamemodify(vim.uv.fs_realpath(args.match) or args.match, ":p:h"), "p")
+	end,
+})
+
 -- .arb (Flutter translations) are JSON; used to live in the none-ls config
 vim.filetype.add({ extension = { arb = "json" } })
 

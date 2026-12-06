@@ -76,6 +76,12 @@ vim.keymap.set("n", "<leader>ml", ":VimwikiFollowLink<CR>")
 vim.keymap.set("n", "<leader>mt", ":VimwikiNextLink<CR>")
 vim.keymap.set("n", "<leader>mp", ":VimwikiPrevLink<CR>")
 
+-- ctrl+h/j/k/l move between windows (vim-tmux-navigator did this; no tmux inside Rex)
+vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Window left" })
+vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Window down" })
+vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Window up" })
+vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Window right" })
+
 -- Set up the key mappings
 vim.keymap.set("n", "<A-up>", ":resize +2<CR>")
 vim.keymap.set("n", "<A-down>", ":resize -2<CR>")

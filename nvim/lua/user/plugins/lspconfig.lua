@@ -210,6 +210,8 @@ vim.lsp.config.gopls = {
 	settings = {
 		gopls = {
 			gofumpt = true,
+			-- tuimessenger (mautrix) needs these to type-check; harmless for other projects
+			buildFlags = { "-tags=goolm,sqlite_fts5" },
 			staticcheck = true,
 			completeUnimported = true,
 			usePlaceholders = true,

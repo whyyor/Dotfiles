@@ -22,8 +22,6 @@ require("lazy").setup({
 		end,
 	},
 
-	{ "tpope/vim-commentary", event = "VeryLazy" },
-
 	-- Add, change, and delete surrounding text.
 	-- ys means you surround so usage will be ysiw"" to surround a word
 	-- `cs'"` will change surrounding to "" and cs means change surround
@@ -72,18 +70,6 @@ require("lazy").setup({
 			{ "<leader>dT", function() require("dap-python").test_class() end, desc = "Debug: test class" },
 		},
 	},
-
-	-- Navigate seamlessly between Vim windows and Tmux panes.
-	{ "christoomey/vim-tmux-navigator", event = "VeryLazy" },
-
-	-- Jump to the last location when opening a file.
-	{ "farmergreg/vim-lastplace", event = "BufReadPre" },
-
-	-- Enable * searching with visually selected text.
-	{ "nelstrom/vim-visual-star-search", event = "VeryLazy" },
-
-	-- Automatically create parent dirs when saving.
-	{ "jessarcher/vim-heritage", event = "VeryLazy" },
 
 	-- Highlight words selected; skips huge files so it never stalls them
 	{

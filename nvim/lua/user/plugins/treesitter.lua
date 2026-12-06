@@ -1,6 +1,6 @@
 vim.opt.runtimepath:append(vim.fn.stdpath("data") .. "/site")
 
-require("nvim-treesitter").install({
+local wanted = {
 	"lua",
 	"vim",
 	"vimdoc",
@@ -23,7 +23,19 @@ require("nvim-treesitter").install({
 	"rust",
 	"c",
 	"cpp",
-})
+}
+
+-- only install what is missing; asking for the whole list kicked off install checks on every start
+local have = {}
+for _, lang in ipairs(require("nvim-treesitter").get_installed()) do
+	have[lang] = true
+end
+local missing = vim.tbl_filter(function(lang)
+	return not have[lang]
+end, wanted)
+if #missing > 0 then
+	require("nvim-treesitter").install(missing)
+end
 
 vim.api.nvim_create_autocmd("FileType", {
 	group = vim.api.nvim_create_augroup("user.treesitter", { clear = true }),
