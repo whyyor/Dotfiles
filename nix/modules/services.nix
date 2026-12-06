@@ -13,6 +13,8 @@ let
     # marks the run as manual so the worker skips its busy-agent guard
     /bin/mkdir -p "$HOME/.local/state/rex-refresh"
     /usr/bin/touch "$HOME/.local/state/rex-refresh/manual"
+    # --server: also restart the Rex server (launchctl can't pass args, so it's a flag file)
+    [ "''${1:-}" = --server ] && /usr/bin/touch "$HOME/.local/state/rex-refresh/server"
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.rex-refresh"
   '';
 in {

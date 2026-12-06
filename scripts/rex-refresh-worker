@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # daily refresh: restart opencode's service + relaunch Rex.app; the Rex server keeps every pane, so only opencode needs resuming
-# usage: rex-refresh-worker [--dry-run]
+# --server also restarts the Rex server (new version, fresh memory); Rex restores tabs/panes/folders, we retype opencode
+# usage: rex-refresh-worker [--dry-run] [--server]
 set -uo pipefail
 
 # launchd gives us a bare PATH
@@ -10,7 +11,13 @@ rex="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
 state="$HOME/.local/state/rex-refresh"
 mkdir -p "$state"
 dry=0
-[[ ${1:-} == --dry-run ]] && dry=1
+server=0
+for a in "$@"; do
+    case $a in
+    --dry-run) dry=1 ;;
+    --server) server=1 ;;
+    esac
+done
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
 gone() { ! pgrep "$@" >/dev/null; }
@@ -102,6 +109,70 @@ return f and f.name or ""' 2>/dev/null)
     [[ $name =~ ^-?(zsh|bash|fish|sh)$ ]]
 }
 
+server_up() { "$rex" --autostart=false server status >/dev/null 2>&1; }
+server_version() { "$rex" --autostart=false server status 2>/dev/null | awk '/^version:/ { print $2 }'; }
+sessions_back() { [[ $("$rex" --autostart=false ls 2>/dev/null | wc -l) -gt 1 ]]; }
+
+# stop + start the server; it restores every session from its snapshot. Call with the app quit, or it may autostart the old build
+restart_server() {
+    local old
+    old=$(server_version)
+    "$rex" server stop >/dev/null 2>&1 || log "server stop failed"
+    wait_until 100 gone -f "rex server run" || {
+        log "server still up, killing"
+        pkill -f "rex server run"
+        wait_until 50 gone -f "rex server run"
+    }
+    # the KeepAlive'd `rex do` agents may autostart it first (same binary), so start only if still down
+    server_up || "$rex" server start >/dev/null 2>&1
+    wait_until 150 server_up || {
+        log "server didn't come back"
+        return 1
+    }
+    wait_until 150 sessions_back || log "no sessions restored"
+    log "server $old -> $(server_version)"
+    local uid
+    uid=$(id -u)
+    launchctl kickstart -k "gui/$uid/org.nixos.rex-tab-labels" 2>/dev/null
+    launchctl kickstart -k "gui/$uid/org.nixos.rex-agent-notify" 2>/dev/null
+}
+
+# every placed pane now: session \t block \t cwd of its foreground process
+current_panes() {
+    rexdo "$lua_prelude"'
+local out = {}
+for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+  attach(s.session_id)
+  for _, b in ipairs((rex.call("session.list_blocks", { session_id = s.session_id }) or {}).blocks or {}) do
+    if b.placement == "placed" then
+      local f = fg(s.session_id, b.block_id)
+      out[#out + 1] = table.concat({ s.session_id, b.block_id, f and f.cwd or "" }, "\t")
+    end
+  end
+end
+return table.concat(out, "\n")'
+}
+
+# point each saved line at its pane after a server restart: same block id, else same session + folder, else same folder
+remap() {
+    local now sid bid pid cmd busy title cwd hit nsid nbid used=" "
+    now=$(current_panes)
+    while IFS=$'\t' read -r sid bid pid cmd busy title cwd; do
+        [[ -z $sid ]] && continue
+        hit=$(awk -F'\t' -v b="$bid" '$2 == b' <<<"$now" | head -1)
+        [[ -z $hit ]] && hit=$(awk -F'\t' -v s="$sid" -v c="$cwd" -v u="$used" '$1 == s && $3 == c && !index(u, " " $2 " ")' <<<"$now" | head -1)
+        [[ -z $hit ]] && hit=$(awk -F'\t' -v c="$cwd" -v u="$used" '$3 == c && !index(u, " " $2 " ")' <<<"$now" | head -1)
+        if [[ -z $hit ]]; then
+            log "no pane for ${bid: -6} ($cwd), skipping $cmd"
+            continue
+        fi
+        IFS=$'\t' read -r nsid nbid _ <<<"$hit"
+        used+="$nbid "
+        [[ $nbid != "$bid" ]] && log "pane ${bid: -6} is now ${nbid: -6}"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$nsid" "$nbid" "$pid" "$cmd" "$busy" "$title" "$cwd"
+    done <<<"$1"
+}
+
 type_into() {
     rexdo "$lua_prelude"'
 attach("'"$1"'")
@@ -149,11 +220,14 @@ snap=$(resolve_ids <<<"$snap")
 # rex-refresh drops a fresh flag; without it this is the scheduled run, so don't kill busy agents
 manual=$(find "$state/manual" -mmin -2 2>/dev/null)
 rm -f "$state/manual"
+[[ -n $(find "$state/server" -mmin -2 2>/dev/null) ]] && server=1
+rm -f "$state/server"
 if [[ -z $manual ]] && grep -q $'\tworking\t' <<<"$snap"; then
     log "agent working, skipping scheduled refresh"
     exit 0
 fi
 
+((server)) && log "--- server restart requested"
 log "--- refresh start (app $(footprint -p Rex 2>/dev/null | awk '/phys_footprint:/{print $2,$3}'))"
 while IFS=$'\t' read -r sid bid pid cmd busy title cwd; do
     [[ -n $sid ]] && log "saved ${bid: -6} -> $cmd ($busy)"
@@ -175,13 +249,16 @@ done <<<"$snap"
 
 db_maintenance
 
-# the server never stops, so the app reattaches to every session as it was
+# normally the server never stops, so the app reattaches to every session as it was; --server restarts it while the app is down
 osascript -e 'tell application "Rex" to quit' >/dev/null 2>&1
 wait_until 50 gone -x Rex || {
     log "quit timed out, killing"
     pkill -x Rex
     wait_until 30 gone -x Rex
 }
+if ((server)); then
+    restart_server && snap=$(remap "$snap")
+fi
 open -a Rex
 
 opencode service start >/dev/null 2>&1 || log "opencode service start failed"
