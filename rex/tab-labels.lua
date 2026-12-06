@@ -50,6 +50,6 @@ for _, e in ipairs({ "window_created", "window_closed", "session_view_changed", 
   rex.on(e, function(ctx, ev) soon(ctx.session_id) end)
 end
 
--- a plain `cd` may not send any event, so sweep every few seconds too
+-- a plain `cd` may not send any event, so sweep too; every 30s (each sweep queries every pane, a 5s one spiked the server)
 relabel_all()
-rex.every(5, relabel_all)
+rex.every(30, relabel_all)
