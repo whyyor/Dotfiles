@@ -56,9 +56,6 @@
   "tabs": {
     "mode": "off"
   },
-  "plugins": [
-    "./herdr-opencode"
-  ],
   "attention": {
     "notifications": true
   }

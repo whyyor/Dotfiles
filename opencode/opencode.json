@@ -6,7 +6,9 @@
       "prompt": "You are opencode"
     }
   },
-  "plugins": ["@ex-machina/opencode-anthropic-auth@next"],
+  "plugins": [
+    "@ex-machina/opencode-anthropic-auth@next"
+  ],
   "mcp": {
     "github": {
       "type": "remote",
@@ -25,15 +27,6 @@
       "url": "https://api.fireflies.ai/mcp",
       "headers": {
         "Authorization": "Bearer {env:FIREFLIES_TOKEN}"
-      },
-      "enabled": false
-    },
-    "rea": {
-      "type": "local",
-      "command": ["npx", "-y", "rea-agents@6.4.0", "mcp"],
-      "environment": {
-        "GHIDRA_INSTALL_DIR": "/etc/rea/ghidra",
-        "JAVA_HOME": "/etc/rea/jdk21"
       },
       "enabled": false
     },
