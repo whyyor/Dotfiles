@@ -74,7 +74,7 @@ in {
     "Workspace.showsProgramActivityNotifications" = true;
     # let programs (opencode's attention.notifications) raise native notifications through Rex; default is off
     "Workspace.allowsTerminalNotifications" = true;
-    "Workspace.animationStyle" = "natural";
+    "Workspace.animationStyle" = "snappy"; # natural's spring lingered after pane switches
     "Workspace.inactivePaneFadeMode" = "both";
     "Workspace.appIcon" = "default"; # Rexie (Dynamic): macOS picks default/dark/clear from its icon style
     "Workspace.cursorShadersEnabled" = true;
