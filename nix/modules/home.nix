@@ -47,6 +47,8 @@ in {
 
   home.file = {
     ".tmux.conf".source = link "tmux/tmux.conf";
+    # Surfingkeys (Helium) reads this path on every page load
+    ".surfingkeys.js".source = link "helium/surfingkeys.js";
     "poshthemes".source = link "poshthemes";
     # lazygit on macOS reads Application Support; only the file, so state.yml stays out of the repo
     "Library/Application Support/lazygit/config.yml".source = link "lazygit/config.yml";
