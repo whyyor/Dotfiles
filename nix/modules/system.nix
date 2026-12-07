@@ -87,6 +87,10 @@
       Clicking = true;
       TrackpadThreeFingerDrag = true;
     };
+    # cmd+opt+ctrl+w closes the tab; frees cmd+w for Surfingkeys, which never closes the last tab
+    CustomUserPreferences."net.imput.helium".NSUserKeyEquivalents = {
+      "Close Tab" = "@~^w";
+    };
     CustomUserPreferences."com.colliderli.iina" = {
       useLegacyFullScreen = true;
       currentInputConfigName = "mpv Default";
