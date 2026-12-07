@@ -47,13 +47,16 @@ palette = 14=#85dacc
 palette = 15=#fff1f3
 cursor-color = ffffff
 
-# Cursor glide shader (requires ghostty's own cursor hidden)
-# Smear while typing + an effect on jumps. Shaders draw the cursor, so keep opacity 0.
-# Options: cursor_comet, cursor_glacier, cursor_ember, cursor_slipstream
-cursor-opacity = 0
-cursor-text = cell-foreground
-custom-shader = shaders/cursor_glacier.glsl
+# Lantern cursor (github.com/AlexArrufat/ghostty-lantern-cursor @ 80ccebc): it reads and hides the real
+# cursor itself, so ghostty's cursor must stay visible. Settings are at the top of the .glsl
+custom-shader = shaders/lantern-cursor.glsl
 custom-shader-animation = true
+
+# Older shaders draw the cursor themselves; to go back, uncomment these and swap the shader
+# (cursor_comet, cursor_glacier, cursor_ember, cursor_slipstream)
+# cursor-opacity = 0
+# cursor-text = cell-foreground
+# custom-shader = shaders/cursor_glacier.glsl
 
 # Icon: applied by Ghostty itself, so it survives Dock restarts
 macos-icon = custom
