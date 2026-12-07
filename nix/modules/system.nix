@@ -15,6 +15,10 @@
         icon = ../../icons + "/helium.icns";
       }
       {
+        path = "/Applications/Rex.app";
+        icon = ../../icons + "/rex.icns";
+      }
+      {
         path = "/Applications/IINA.app";
         icon = ../../icons + "/iina.icns";
       }
