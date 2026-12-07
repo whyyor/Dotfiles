@@ -4,7 +4,7 @@
 // --- Settings ---------------------------------------------------------------
 settings.smoothScroll = false;       // its JS animation stutters on busy pages; instant jumps instead
 settings.scrollStepSize = 70;
-settings.focusAfterClosed = "last";   // like Vimma: back to the tab you came from
+settings.focusAfterClosed = "right";  // neighbour tab, like Chrome ("last" jumped to the most recent one)
 settings.omnibarPosition = "middle";
 api.Hints.setCharacters("asdfghjkl"); // home row, same as Vimma
 
@@ -15,12 +15,16 @@ api.map("<Ctrl-u>", "e");
 // --- Tabs (Vimma keys) ----------------------------------------------------------
 // d and cmd+w: close tab; the last tab becomes a new tab, and the last new tab stays.
 // cmd+w reaches the page because nix moves Helium's "Close Tab" menu item to cmd+opt+ctrl+w (system.nix).
+// opened directly (not chrome://newtab) so the page gets focus, not the address bar
+const NEWTAB = "file:///Users/whyyor/Wiki/mac/helium/newtab.html";
+// this config's RUNTIME copy starts with repeats undefined, so the first closeTab on a page closed nothing
+const closeThisTab = () => { api.RUNTIME.repeats = 1; api.RUNTIME("closeTab"); };
 function closeTabSafe() {
   api.RUNTIME("getTabs", { queryInfo: { currentWindow: true } }, ({ tabs }) => {
-    if (tabs.length > 1) return api.RUNTIME("closeTab");
+    if (tabs.length > 1) return closeThisTab();
     if (location.href.includes("newtab")) return api.Front.showBanner("Last tab · quit with cmd+q");
-    api.RUNTIME("openLink", { tab: { tabbed: true }, url: "chrome://newtab/" });
-    api.RUNTIME("closeTab");
+    api.RUNTIME("openLink", { tab: { tabbed: true }, url: NEWTAB });
+    closeThisTab();
   });
 }
 api.mapkey("d", "#3Close tab (never the last one)", closeTabSafe);
@@ -44,8 +48,12 @@ api.unmap("A");
 
 // --- YouTube: scroll the page itself, not the subscriptions sidebar -------------
 const yt = { domain: /youtube\.com/i };
-api.mapkey("j", "#2Scroll down", () => window.scrollBy({ top: 70, behavior: "smooth" }), yt);
-api.mapkey("k", "#2Scroll up", () => window.scrollBy({ top: -70, behavior: "smooth" }), yt);
+// instant like everywhere else: smooth restarts on every key repeat, so holding j crawled
+const ytScroll = (top) => () => window.scrollBy({ top, behavior: "instant" });
+api.mapkey("j", "#2Scroll down", ytScroll(70), yt);
+api.mapkey("k", "#2Scroll up", ytScroll(-70), yt);
+api.mapkey("<Ctrl-d>", "#2Scroll half page down", () => ytScroll(innerHeight / 2)(), yt);
+api.mapkey("<Ctrl-u>", "#2Scroll half page up", () => ytScroll(-innerHeight / 2)(), yt);
 
 // --- Instagram: m toggles mute on the video nearest the middle of the screen ------------
 // its mute control is an unlabelled div + svg, so f hints skip it; the svg's aria-label is stable
@@ -61,8 +69,12 @@ api.mapkey("m", "#3Toggle mute (Instagram)", () => {
 }, ig);
 
 // --- Theme: monokai-whyyor, same palette as Rex and Vimma -----------------------------
-api.Hints.style("border: 1px solid #fd6883; color: #0b0e13; background: #fd6883; font-family: 'JetBrainsMono Nerd Font Mono', monospace; font-size: 11px;");
+api.Hints.style("border: 1px solid #fd6883; border-radius: 0; color: #0b0e13; background: #fd6883; font-family: 'JetBrainsMono Nerd Font Mono', monospace; font-size: 11px;");
 api.Hints.style("div { border: 1px solid #a8a9eb; color: #0b0e13; background: #a8a9eb; } div.begin { color: #fff1f3; }", "text");
+
+// visual mode lives in the page, not the UI frame, so it has its own setter
+api.Visual.style("marks", "background-color: rgba(253, 104, 131, 0.35);");
+api.Visual.style("cursor", "background-color: #fd6883; color: #0b0e13;");
 
 settings.theme = `
 .sk_theme {
@@ -79,15 +91,88 @@ settings.theme = `
 .sk_theme .omnibar_folder { color: #a8a9eb; }
 .sk_theme kbd { background: #3a3540; border-color: #72696a; color: #fff1f3; }
 .sk_theme .feature_name { color: #adda78; }
-.sk_theme #sk_omnibarSearchResult ul li:nth-child(odd) { background: #0b0e13; }
-.sk_theme #sk_omnibarSearchResult ul li.focused { background: #3a3540; }
-#sk_status, #sk_find { font-size: 13px; background: #0b0e13; color: #dedede; border-color: #3a3540; }
+.sk_theme .prompt { color: #fd6883; }
+.sk_theme .separator, .sk_theme .resultPage { color: #72696a; }
+.sk_theme .frame { background: rgba(253, 104, 131, 0.25); }
+kbd, .sk_theme kbd { border-radius: 0; box-shadow: none; font-family: 'JetBrainsMono Nerd Font Mono', monospace; }
 
-/* b: tab chooser */
-#sk_tabs { background: #0b0e13e6; font-family: 'JetBrainsMono Nerd Font Mono', monospace; }
-#sk_tabs div.sk_tab { background: #0b0e13; border: 1px solid #3a3540; border-radius: 4px; box-shadow: none; }
-#sk_tabs div.sk_tab.active { border-color: #fd6883; }
-#sk_tabs div.sk_tab_title { color: #dedede; font-size: 11pt; }
-#sk_tabs div.sk_tab_url { color: #85dacc; }
-#sk_tabs div.sk_tab_hint { background: #fd6883; color: #0b0e13; border: 1px solid #fd6883; box-shadow: none; }
+/* toasts: banner ("Mark added", "Last tab"), status bar, pending keys */
+#sk_banner {
+  left: 50%; transform: translateX(-50%); width: auto; min-width: 240px; max-width: 60vw; padding: 10px 18px;
+  font: 13px -apple-system, 'Inter', sans-serif; background: #0b0e13; color: #dedede;
+  border: 1px solid #3a3540; border-left: 2px solid #fd6883; border-radius: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+#sk_status, #sk_find {
+  font: 12px 'JetBrainsMono Nerd Font Mono', monospace; background: #0b0e13; color: #dedede;
+  border: 1px solid #3a3540; border-bottom: 0; border-radius: 0; padding: 4px 10px;
+}
+#sk_keystroke {
+  font: 12px 'JetBrainsMono Nerd Font Mono', monospace; background: #0b0e13; color: #dedede;
+  border: 1px solid #3a3540; border-radius: 0; padding: 8px 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.expandRichHints span.annotation { color: #85dacc; }
+.expandRichHints kbd > .candidates { color: #fd6883; }
+
+/* ? help, popups, editor */
+#sk_usage, #sk_popup, #sk_editor {
+  background: #0b0e13; color: #dedede; border: 1px solid #3a3540; border-radius: 0;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6); padding: 1.5rem;
+}
+#sk_usage * { font-family: -apple-system, 'Inter', sans-serif; }
+#sk_usage kbd, #sk_usage kbd * { font-family: 'JetBrainsMono Nerd Font Mono', monospace; }
+#sk_usage span.annotation { color: #dedede; }
+#sk_usage .feature_name > span { border-bottom-color: #fd6883; }
+
+/* bubble (translations, definitions) */
+#sk_bubble { background: #0b0e13; border: 1px solid #3a3540; border-radius: 0; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+#sk_bubble * { color: #dedede !important; }
+div.sk_arrow[dir=down] > div:nth-of-type(1) { border-top-color: #3a3540; }
+div.sk_arrow[dir=up] > div:nth-of-type(1) { border-bottom-color: #3a3540; }
+div.sk_arrow[dir=down] > div:nth-of-type(2) { border-top-color: #0b0e13; }
+div.sk_arrow[dir=up] > div:nth-of-type(2) { border-bottom-color: #0b0e13; }
+
+/* o / O / gb: command bar, centred panel like Raycast */
+#sk_omnibar {
+  width: 680px; max-width: 90vw; left: 50%; transform: translateX(-50%);
+  border: 1px solid #3a3540; border-radius: 0; overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+#sk_omnibar #sk_omnibarSearchArea { margin: 0; padding: 14px 18px; border-bottom: 1px solid #3a3540; }
+#sk_omnibar #sk_omnibarSearchArea > input { font-size: 16px; font-family: -apple-system, 'Inter', sans-serif; }
+#sk_omnibar #sk_omnibarSearchArea .prompt { font-size: 14px; color: #fd6883; }
+#sk_omnibar #sk_omnibarSearchArea .resultPage { font-size: 11px; color: #72696a; }
+#sk_omnibar #sk_omnibarSearchResult { margin: 6px; max-height: 60vh; }
+#sk_omnibar #sk_omnibarSearchResult > ul > li { padding: 8px 12px; border-radius: 0; background: transparent; border-left: 2px solid transparent; }
+#sk_omnibar #sk_omnibarSearchResult > ul > li.focused { background: #1c1a22; border-left-color: #fd6883; }
+#sk_omnibar #sk_omnibarSearchResult li .icon { width: 16px; margin-right: 12px; font-size: 12px; filter: grayscale(1); opacity: 0.5; }
+#sk_omnibar #sk_omnibarSearchResult li div.title { font-family: -apple-system, 'Inter', sans-serif; font-size: 13px; color: #dedede; }
+#sk_omnibar #sk_omnibarSearchResult li div.url { font-weight: normal; font-size: 11px; color: #72696a; margin-top: 2px; }
+#sk_omnibar #sk_omnibarSearchResult li.focused div.url { color: #85dacc; }
+
+/* b: tab chooser, same panel as the command bar */
+#sk_tabs {
+  top: 15vh; left: 50%; transform: translateX(-50%);
+  width: 680px; max-width: 90vw; max-height: 70vh; padding: 6px;
+  background: #0b0e13; border: 1px solid #3a3540; border-radius: 0;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+#sk_tabs div.sk_tab {
+  display: flex; align-items: center; width: auto !important; margin: 0; padding: 8px 12px;
+  background: transparent; border: 0; border-left: 2px solid transparent; border-radius: 0; box-shadow: none;
+}
+#sk_tabs div.sk_tab.active { background: #1c1a22; border-left-color: #fd6883; }
+#sk_tabs div.sk_tab_hint {
+  position: static; order: -1; margin: 0 12px 0 0; padding: 1px 6px; min-width: 14px; text-align: center;
+  font: bold 11px 'JetBrainsMono Nerd Font Mono', monospace;
+  background: #fd6883; color: #0b0e13; border: 0; border-radius: 0; box-shadow: none;
+}
+#sk_tabs div.sk_tab_wrap { display: flex; align-items: center; flex: 1; min-width: 0; }
+#sk_tabs div.sk_tab_icon { padding: 0; margin-right: 10px; }
+#sk_tabs div.sk_tab_icon > img { width: 16px; }
+#sk_tabs div.sk_tab_title {
+  width: auto !important; min-width: 0; max-width: none; padding: 0;
+  font: 13px -apple-system, 'Inter', sans-serif; color: #dedede;
+}
+#sk_tabs div.sk_tab.active div.sk_tab_title { color: #fff1f3; }
+#sk_tabs div.tab_rocket { display: none; }
 `;
