@@ -1,6 +1,23 @@
 // Surfingkeys for Helium. Linked to ~/.surfingkeys.js by nix/modules/home.nix; reloads on every page load.
 // Surfingkeys settings: "Load settings from" = /Users/whyyor/.surfingkeys.js, and allow access to file URLs.
 
+// --- Focus: blocked sites (replaces the Block Site extension) ------------------------
+// web pages can't navigate to file://, so the background does it via openLink (which updates the
+// active tab, hence waiting until this tab is the visible one)
+const BLOCKED = ["x.com", "instagram.com", "reddit.com", "youtube.com"];
+const BLOCK_PAGE = "file:///Users/whyyor/Configration/helium/blocked.html";
+const host = location.hostname.replace(/^www\./, "");
+if (window === top && BLOCKED.some((d) => host === d || host.endsWith("." + d))) {
+  window.stop();
+  const toBlockPage = () => api.RUNTIME("openLink", { tab: { tabbed: false }, url: `${BLOCK_PAGE}?site=${encodeURIComponent(host)}` });
+  if (document.visibilityState === "visible") toBlockPage();
+  else document.addEventListener("visibilitychange", function go() {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", go);
+    toBlockPage();
+  });
+}
+
 // --- Settings ---------------------------------------------------------------
 settings.smoothScroll = false;       // its JS animation stutters on busy pages; instant jumps instead
 settings.scrollStepSize = 70;

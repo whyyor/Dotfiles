@@ -91,6 +91,14 @@
     CustomUserPreferences."net.imput.helium".NSUserKeyEquivalents = {
       "Close Tab" = "@~^w";
     };
+    # Scoot (keyboard cursor): vi keys, hyper+Return element mode, hyper+Space grid mode
+    CustomUserPreferences."com.mjrusso.Scoot" = {
+      KeybindingMode = "vi";
+      ElementViewOverallContrast = 0.4;
+      "KeyboardShortcuts_useElementBasedNavigation" = ''{"carbonKeyCode":36,"carbonModifiers":6656}'';
+      "KeyboardShortcuts_useGridBasedNavigation" = ''{"carbonKeyCode":49,"carbonModifiers":6656}'';
+      "KeyboardShortcuts_useFreestyleNavigation" = false;
+    };
     CustomUserPreferences."com.colliderli.iina" = {
       useLegacyFullScreen = true;
       currentInputConfigName = "mpv Default";

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <title>Blocked</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center;
+      background: #0b0e13; color: #dedede;
+      font-family: -apple-system, 'Inter', sans-serif;
+    }
+    .card { border-left: 2px solid #fd6883; padding: 18px 28px; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 500; }
+    h1 span { color: #fd6883; }
+    p { margin: 0; color: #72696a; font-size: 13px; }
+    kbd { font-family: 'JetBrainsMono Nerd Font Mono', monospace; color: #85dacc; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1><span id="site">this site</span> is blocked</h1>
+    <p><kbd>d</kbd> close · <kbd>o</kbd> go somewhere useful</p>
+  </div>
+  <script>
+    const site = new URLSearchParams(location.search).get("site");
+    if (site) { document.getElementById("site").textContent = site; document.title = `${site} · blocked`; }
+  </script>
+</body>
+</html>
