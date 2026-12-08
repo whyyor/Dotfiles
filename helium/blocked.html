@@ -15,16 +15,21 @@
     h1 { margin: 0 0 8px; font-size: 22px; font-weight: 500; }
     h1 span { color: #fd6883; }
     p { margin: 0; color: #72696a; font-size: 13px; }
+    #url { margin: 0 0 10px; max-width: 60vw; font: 11px 'JetBrainsMono Nerd Font Mono', monospace;
+           color: #72696a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     kbd { font-family: 'JetBrainsMono Nerd Font Mono', monospace; color: #85dacc; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1><span id="site">this site</span> is blocked</h1>
-    <p><kbd>d</kbd> close · <kbd>o</kbd> go somewhere useful</p>
+    <div id="url"></div>
+    <p><kbd>d</kbd> close · <kbd>o</kbd> go somewhere useful · <kbd>:unblockonce</kbd> just this page</p>
   </div>
   <script>
-    const site = new URLSearchParams(location.search).get("site");
+    const params = new URLSearchParams(location.search);
+    const site = params.get("site");
+    document.getElementById("url").textContent = params.get("url") || "";
     if (site) { document.getElementById("site").textContent = site; document.title = `${site} · blocked`; }
   </script>
 </body>

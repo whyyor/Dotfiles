@@ -63,6 +63,14 @@ in {
     ".local/bin/rapp".source = link "scripts/rapp";
     ".local/bin/msg".source = link "scripts/msg";
     ".local/bin/fdev".source = link "scripts/fdev";
+    # squarecorners: Helium's bridge extension (tools/squarecorners/extension) reaches the daemon via native messaging
+    "Library/Application Support/net.imput.helium/NativeMessagingHosts/dev.whyyor.squarecorners.json".text = builtins.toJSON {
+      name = "dev.whyyor.squarecorners";
+      description = "squarecorners edge colours";
+      path = "${dotfiles}/tools/squarecorners/.build/release/squarecorners";
+      type = "stdio";
+      allowed_origins = [ "chrome-extension://adneeniefnenfdndajmmjmpobphafidl/" ];
+    };
   };
 
   # imperative steps; each is guarded so repeat rebuilds are no-ops

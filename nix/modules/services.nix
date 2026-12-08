@@ -17,8 +17,16 @@ let
     [ "''${1:-}" = --server ] && /usr/bin/touch "$HOME/.local/state/rex-refresh/server"
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.rex-refresh"
   '';
+
+  # builds with Xcode's swift and restarts the agent; re-grant Screen Recording after rebuilds (ad-hoc signature changes)
+  squarecornersRebuild = pkgs.writeShellScriptBin "squarecorners-rebuild" ''
+    set -e
+    cd ${home}/Configration/tools/squarecorners
+    /usr/bin/swift build -c release
+    exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.squarecorners"
+  '';
 in {
-  environment.systemPackages = [ ghosttyRefresh rexRefresh ];
+  environment.systemPackages = [ ghosttyRefresh rexRefresh squarecornersRebuild ];
 
   # worker lives in the repo (scripts/ghostty-refresh-worker); runs under launchd so it survives Ghostty dying
   launchd.user.agents.ghostty-refresh.serviceConfig = {
@@ -34,6 +42,16 @@ in {
     StartCalendarInterval = [ { Hour = 6; Minute = 5; } ];
     StandardOutPath = "/tmp/rex-refresh.log";
     StandardErrorPath = "/tmp/rex-refresh.log";
+  };
+
+  # square-corner overlays for Helium/Rex (tools/squarecorners); binary built in-repo via squarecorners-rebuild
+  launchd.user.agents.squarecorners.serviceConfig = {
+    ProgramArguments = [ "${home}/Configration/tools/squarecorners/.build/release/squarecorners" ];
+    RunAtLoad = true;
+    KeepAlive = true;
+    ProcessType = "Interactive";
+    StandardOutPath = "/tmp/squarecorners.log";
+    StandardErrorPath = "/tmp/squarecorners.log";
   };
 
   services = {

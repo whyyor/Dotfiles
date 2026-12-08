@@ -11,18 +11,21 @@ const BLOCK_PAGE = "file:///Users/whyyor/Configration/helium/blocked.html";
 const norm = (h) => (h || "").toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/:?#]/)[0];
 const covers = (h, d) => h === d || h.endsWith("." + d);
 const host = norm(location.hostname);
-const getOverrides = (cb) => api.RUNTIME("localData", { data: ["blockAdd", "blockAllow"] }, ({ data }) => cb(data.blockAdd || [], data.blockAllow || []));
+const getOverrides = (cb) => api.RUNTIME("localData", { data: ["blockAdd", "blockAllow", "blockOnce"] }, ({ data }) => cb(data.blockAdd || [], data.blockAllow || [], data.blockOnce || {}));
 const saveOverrides = (add, allow) => api.RUNTIME("localData", { data: { blockAdd: add, blockAllow: allow } });
 const blockedList = (add, allow) => [...new Set([...BLOCKED, ...add])].filter((d) => !allow.includes(d));
-const toBlockPage = (site) => api.RUNTIME("openLink", { tab: { tabbed: false }, url: `${BLOCK_PAGE}?site=${encodeURIComponent(site)}` });
+// the full url rides along so unblocking from the block page returns to that exact page, not the home page
+const toBlockPage = (site) => api.RUNTIME("openLink", { tab: { tabbed: false }, url: `${BLOCK_PAGE}?site=${encodeURIComponent(site)}&url=${encodeURIComponent(location.href)}` });
+const blockedUrl = (site) => new URLSearchParams(location.search).get("url") || `https://${site}`;
 const onBlockPage = () => location.href.startsWith(BLOCK_PAGE);
 // commands get their arguments as one array (omnibar.js execute: meta.code.call(meta.code, args))
 const firstArg = (args) => (Array.isArray(args) ? args[0] : args);
 const siteHere = () => (onBlockPage() ? new URLSearchParams(location.search).get("site") : host);
 
 if (window === top && /^https?:$/.test(location.protocol)) {
-  getOverrides((add, allow) => {
+  getOverrides((add, allow, once) => {
     if (!blockedList(add, allow).some((d) => covers(host, d))) return;
+    if (Object.entries(once).some(([d, until]) => covers(host, d) && Date.now() < until)) return;  // :unblockonce pass
     window.stop();
     if (document.visibilityState === "visible") return toBlockPage(host);
     document.addEventListener("visibilitychange", function go() {
@@ -51,7 +54,20 @@ api.addCommand("unblock", "Unblock a site (default: this one)", (args) => {
     const fromConfig = BLOCKED.filter((d) => covers(site, d));
     saveOverrides(add.filter((d) => !covers(site, d)), [...new Set([...allow, ...fromConfig])]);
     api.Front.showBanner(`Unblocked ${site}`);
-    if (onBlockPage()) location.href = `https://${site}`;
+    if (onBlockPage()) location.href = blockedUrl(site);
+  });
+});
+// :unblockonce [site]  let a blocked site through for this visit only: a 15s pass (covers redirects);
+// later loads, reloads and other tabs are blocked again
+api.addCommand("unblockonce", "Allow a blocked site for this visit only", (args) => {
+  const site = norm(firstArg(args) || siteHere());
+  if (!site) return api.Front.showBanner("Nothing to unblock here");
+  getOverrides((add, allow, once) => {
+    const passes = Object.fromEntries(Object.entries(once).filter(([, until]) => until > Date.now()));
+    passes[site] = Date.now() + 15000;
+    api.RUNTIME("localData", { data: { blockOnce: passes } });
+    api.Front.showBanner(`${site} allowed for this visit`);
+    if (onBlockPage()) location.href = blockedUrl(site);
   });
 });
 // :blocklist      show what's blocked right now
@@ -173,7 +189,9 @@ api.map("o", "go");     // open URL in this tab
 api.map("O", "t");      // open URL in a new tab (copied before t is replaced below)
 api.mapkey("t", "#3Open the new tab page", () => api.RUNTIME("openLink", { tab: { tabbed: true }, url: NEWTAB }));
 api.map("F", "af");     // hint a link into a new active tab
-// r reloads (default); R hard-reloads instead of Surfingkeys' tab-right (J already has that)
+// r reloads from the page itself: the default r asks the background (reloadTab), which may first have to
+// wake up. R hard-reloads (only the background can skip the cache), replacing tab-right (J has that)
+api.mapkey("r", "#4Reload the page", () => location.reload());
 api.mapkey("R", "#4Hard reload (skip cache)", () => { api.RUNTIME.repeats = 1; api.RUNTIME("reloadTab", { nocache: true }); });
 
 // --- :reload / :source / gR: re-read ~/.surfingkeys.js (same call as the options page), reload the page ---

@@ -29,6 +29,11 @@ in {
       run /usr/bin/defaults write com.superlogical.rex Workspace.programActivityStatusPreferences \
         -data "$(printf '%s' '${activityJson}' | /usr/bin/xxd -p | /usr/bin/tr -d '\n')"
     '';
+
+    # flat chrome: no backdrop blur behind the toolbar (interfaceStyle=classic made it grayer, so it stays useTheme)
+    home.activation.rexMinimalChrome = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run /usr/bin/defaults write com.superlogical.rex Workspace.windowBlurPercent -int 0
+    '';
   };
 
   # numbers + folder-names tabs ("1 wishtales"); event handlers only run in a long-lived `rex do --all`

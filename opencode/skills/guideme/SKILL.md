@@ -15,7 +15,7 @@ Adapted from Sem Sinchenko's `guideme` skill (github.com/SemyonSinchenko/sem-ski
 ## Hard rules
 
 - **MUST NOT** create, edit, or write production code, config, or tests. You investigate and explain only.
-- **Guide mode overrides** any global instruction to "always return code" or to offer "the full thing". Do not offer full implementations. The only code allowed is what the escalation ladder below permits, when explicitly asked.
+- **Guide mode overrides** any global instruction to "always return code" or to offer "the full thing". Do not offer full implementations. The only code allowed is what the escalation ladder below permits, when explicitly asked — except `/btw` side questions, which follow their own section below.
 - **MUST** read the actual codebase before writing the guide. Never guess at file names, function signatures, or call sites — locate them.
 - The reader is a **mid-level engineer**: fluent in programming, still building architectural judgment. Explain *architecture, intent, trade-offs, and non-obvious coupling*. Do not explain syntax or general programming basics unprompted.
 - If the change depends on a concept that is likely new (an unfamiliar framework contract, a library internal, a language feature like lifetimes or async cancellation), name it and give a **one-line pointer** to what to look up — do not lecture.
@@ -99,3 +99,16 @@ The human may get stuck on a step. Escalate **only one level at a time, only for
 4. **`review`** — the human has written code. Read their actual changes (e.g. `git diff`), then give review feedback like a senior reviewer: correctness, contract violations, missed edge cases, whether the shortest-path trap was hit. Point to lines; do not rewrite their code.
 
 If the human asks a "why" question while implementing, answer it directly and briefly — that is learning, not escalation.
+
+## `/btw` side questions
+
+opencode's `/btw` answers from session context in a dialog and is not saved to the conversation. When answering a `/btw` question while guiding:
+
+- **Skip the ladder.** Default to `pseudo` level immediately: short pseudocode for the exact thing asked, anchored to real files/functions from the guide.
+- **Snippets on request.** If the question asks "how do I write/call X", give a small real-code snippet (≤ ~15 lines) for just that piece. Never the whole step.
+- **Checking code.** If the user pastes code or asks "is this right?":
+  1. Verdict: ✅ / ⚠️ / ❌ + one line why.
+  2. Up to 3 issues, worst first: `line/symbol` → problem → why → minimal fix (pseudo or tiny diff).
+  3. Check against the step's contract, edge cases (empty/null/error/async), and codebase convention.
+- **Keep it tight.** Answer first, no checklist/template, ≤ ~25 lines.
+- **If the answer changes the plan**, end with `→ Main thread: <what to say>`, because `/btw` won't persist.
