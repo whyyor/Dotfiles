@@ -186,8 +186,11 @@ api.mapkey("H", "#4Go back past the blocked site", () => {
   else closeTabSafe();
 }, { domain: new RegExp("^" + BLOCK_PAGE.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")) });
 api.map("o", "go");     // open URL in this tab
-api.map("O", "t");      // open URL in a new tab (copied before t is replaced below)
-api.mapkey("t", "#3Open the new tab page", () => api.RUNTIME("openLink", { tab: { tabbed: true }, url: NEWTAB }));
+api.map("O", "t");      // open URL in a new tab (t too: Surfingkeys' default command bar)
+// Enter with nothing typed or picked searches the default engine with "", so make that engine the new tab page:
+// empty -> newtab.html, typed words -> newtab.html?q=... which forwards to Google
+api.addSearchAlias("nt", "new tab", `${NEWTAB}?q=`, "s");
+settings.defaultSearchEngine = "nt";
 api.map("F", "af");     // hint a link into a new active tab
 // r reloads from the page itself: the default r asks the background (reloadTab), which may first have to
 // wake up. R hard-reloads (only the background can skip the cache), replacing tab-right (J has that)

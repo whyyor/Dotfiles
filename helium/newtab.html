@@ -139,6 +139,14 @@
   </main>
 
   <script>
+    // Surfingkeys' default search engine points here: ?q=words forwards to Google, an empty ?q= is just the new tab
+    const query = location.href.includes("?q=") ? location.href.slice(location.href.indexOf("?q=") + 3) : "";
+    if (query) {
+      let text = query;
+      try { text = decodeURIComponent(query.replace(/%(?![0-9A-Fa-f]{2})/g, "%25")); } catch {}  // a lone % (100% sure) stays literal
+      location.replace(`https://www.google.com/search?q=${encodeURIComponent(text)}`);
+    }
+
     const timeElement = document.querySelector("#time");
     const periodElement = document.querySelector("#ampm");
     const dateElement = document.querySelector("#full-date");
@@ -190,7 +198,11 @@
       timeElement.textContent = `${hour % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
       periodElement.textContent = hour >= 12 ? "pm" : "am";
       dateElement.textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
-      greetingElement.textContent = hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
+      greetingElement.textContent =
+        hour < 5 ? "Still up?" :
+        hour < 12 ? "Good morning." :
+        hour < 17 ? "Good afternoon." :
+        hour < 22 ? "Good evening." : "Good night.";
     }
 
     updateDateTime();
