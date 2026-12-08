@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>New Tab</title>
+  <!-- monokai-whyyor, same design as the Surfingkeys UI (~/Configration/helium/surfingkeys.js) -->
+  <style>
+    :root {
+      --bg: #0b0e13;
+      --row: #1c1a22;
+      --line: #3a3540;
+      --text: #dedede;
+      --bright: #fff1f3;
+      --muted: #72696a;
+      --pink: #fd6883;
+      --cyan: #85dacc;
+      --yellow: #f9cc6c;
+      --sans: -apple-system, 'Inter', sans-serif;
+      --mono: 'JetBrainsMono Nerd Font Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    main { width: 480px; max-width: 90vw; }
+
+    .clock {
+      border-left: 2px solid var(--pink);
+      padding: 4px 0 4px 20px;
+      margin-bottom: 28px;
+    }
+
+    #time {
+      font-family: var(--mono);
+      font-size: 64px;
+      line-height: 1;
+      color: var(--bright);
+      letter-spacing: -0.02em;
+    }
+
+    #ampm {
+      font-family: var(--mono);
+      font-size: 16px;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    #greeting { margin-top: 10px; font-size: 15px; color: var(--text); }
+
+    .meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .meta .dot { color: var(--line); }
+    #weather-text { color: var(--muted); }
+    #weather-icon svg { width: 14px; height: 14px; vertical-align: -2px; stroke: var(--yellow); stroke-width: 1.6; }
+
+    .panel { border: 1px solid var(--line); padding: 6px; }
+
+    .label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      padding: 6px 12px 8px;
+    }
+
+    a.row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      color: var(--text);
+      text-decoration: none;
+      border-left: 2px solid transparent;
+    }
+
+    a.row:hover, a.row:focus { background: var(--row); border-left-color: var(--pink); outline: none; }
+    a.row:hover .url, a.row:focus .url { color: var(--cyan); }
+    .row img { width: 16px; height: 16px; }
+    .row .title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .empty { padding: 8px 12px; font-size: 12px; color: var(--muted); }
+    .row .title { font-size: 13px; }
+    .row .url { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .keys {
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    kbd { font-family: var(--mono); color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="clock">
+      <div><span id="time">--:--</span><span id="ampm"></span></div>
+      <p id="greeting">Hello.</p>
+      <div class="meta">
+        <span id="full-date"></span>
+        <span class="dot">·</span>
+        <span id="weather-icon" aria-hidden="true"></span>
+        <span id="weather-text">Loading weather…</span>
+      </div>
+    </section>
+
+    <!-- filled by Surfingkeys (helium/surfingkeys.js): a file:// page can't list tabs itself -->
+    <nav class="panel" aria-label="Open tabs">
+      <div class="label">open tabs · f to jump</div>
+      <div id="tabs"><div class="empty">no other tabs</div></div>
+    </nav>
+
+    <div class="keys">
+      <span><kbd>o</kbd> open</span>
+      <span><kbd>b</kbd> tabs</span>
+      <span><kbd>gb</kbd> search tabs</span>
+      <span><kbd>?</kbd> keys</span>
+    </div>
+  </main>
+
+  <script>
+    const timeElement = document.querySelector("#time");
+    const periodElement = document.querySelector("#ampm");
+    const dateElement = document.querySelector("#full-date");
+    const greetingElement = document.querySelector("#greeting");
+    const weatherIconElement = document.querySelector("#weather-icon");
+    const weatherTextElement = document.querySelector("#weather-text");
+
+    const weatherConditions = {
+      0: ["Clear sky", "clear"], 1: ["Mostly clear", "clear"], 2: ["Partly cloudy", "cloud"], 3: ["Overcast", "cloud"],
+      45: ["Foggy", "fog"], 48: ["Rime fog", "fog"],
+      51: ["Light drizzle", "rain"], 53: ["Drizzle", "rain"], 55: ["Heavy drizzle", "rain"], 56: ["Freezing drizzle", "rain"], 57: ["Freezing drizzle", "rain"],
+      61: ["Light rain", "rain"], 63: ["Rain", "rain"], 65: ["Heavy rain", "rain"], 66: ["Freezing rain", "rain"], 67: ["Freezing rain", "rain"],
+      71: ["Light snow", "snow"], 73: ["Snow", "snow"], 75: ["Heavy snow", "snow"], 77: ["Snow grains", "snow"],
+      80: ["Light showers", "rain"], 81: ["Rain showers", "rain"], 82: ["Heavy showers", "rain"], 85: ["Snow showers", "snow"], 86: ["Heavy snow showers", "snow"],
+      95: ["Thunderstorm", "storm"], 96: ["Thunderstorm with hail", "storm"], 99: ["Thunderstorm with hail", "storm"]
+    };
+
+    function weatherIcon(type, isDay) {
+      const icons = {
+        clear: isDay
+          ? '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z"></path></svg>',
+        cloud: '<svg viewBox="0 0 24 24" fill="none"><path d="M7 18h10.5a4.5 4.5 0 0 0 .55-8.97A6.5 6.5 0 0 0 5.6 10.5 3.8 3.8 0 0 0 7 18Z"></path></svg>',
+        fog: '<svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14M3 12h15M6 16h15"></path></svg>',
+        rain: '<svg viewBox="0 0 24 24" fill="none"><path d="M7 14h10.5a4.5 4.5 0 0 0 .55-8.97A6.5 6.5 0 0 0 5.6 6.5 3.8 3.8 0 0 0 7 14Z"></path><path d="m8 17-1 3M13 17l-1 3M18 17l-1 3"></path></svg>',
+        snow: '<svg viewBox="0 0 24 24" fill="none"><path d="M7 13h10.5a4.5 4.5 0 0 0 .55-8.97A6.5 6.5 0 0 0 5.6 5.5 3.8 3.8 0 0 0 7 13Z"></path><path d="M8 17h.01M13 19h.01M18 17h.01"></path></svg>',
+        storm: '<svg viewBox="0 0 24 24" fill="none"><path d="M7 13h10.5a4.5 4.5 0 0 0 .55-8.97A6.5 6.5 0 0 0 5.6 5.5 3.8 3.8 0 0 0 7 13Z"></path><path d="m13 14-3 5h3l-1 3 4-6h-3l1-2"></path></svg>'
+      };
+      return icons[type] || icons.cloud;
+    }
+
+    async function updateWeather() {
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=12.9716&longitude=77.5946&current=temperature_2m,weather_code,is_day&temperature_unit=celsius&timezone=Asia%2FKolkata";
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Weather request failed");
+        const { current } = await response.json();
+        const [description, iconType] = weatherConditions[current.weather_code] || ["Current conditions", "cloud"];
+        weatherIconElement.innerHTML = weatherIcon(iconType, Boolean(current.is_day));
+        weatherTextElement.textContent = `${Math.round(current.temperature_2m)}°C ${description.toLowerCase()} · Bangalore`;
+      } catch {
+        weatherTextElement.textContent = "weather unavailable";
+      }
+    }
+
+    function updateDateTime() {
+      const now = new Date();
+      const hour = now.getHours();
+      timeElement.textContent = `${hour % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`;
+      periodElement.textContent = hour >= 12 ? "pm" : "am";
+      dateElement.textContent = now.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+      greetingElement.textContent = hour < 12 ? "Good morning." : hour < 18 ? "Good afternoon." : "Good evening.";
+    }
+
+    updateDateTime();
+    updateWeather();
+    setInterval(updateDateTime, 1000);
+    setInterval(updateWeather, 15 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { updateDateTime(); updateWeather(); }
+    });
+  </script>
+</body>
+</html>

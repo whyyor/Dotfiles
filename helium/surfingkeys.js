@@ -2,20 +2,103 @@
 // Surfingkeys settings: "Load settings from" = /Users/whyyor/.surfingkeys.js, and allow access to file URLs.
 
 // --- Focus: blocked sites (replaces the Block Site extension) ------------------------
-// web pages can't navigate to file://, so the background does it via openLink (which updates the
-// active tab, hence waiting until this tab is the visible one)
+// BLOCKED is the permanent list (dotfiles). :block / :unblock add or allow sites on top of it, saved in
+// Surfingkeys' own storage (localData) since an extension can't write this file.
+// Web pages can't navigate to file://, so the background does it via openLink, which updates the
+// active tab, hence waiting until this tab is the visible one.
 const BLOCKED = ["x.com", "instagram.com", "reddit.com", "youtube.com"];
 const BLOCK_PAGE = "file:///Users/whyyor/Configration/helium/blocked.html";
-const host = location.hostname.replace(/^www\./, "");
-if (window === top && BLOCKED.some((d) => host === d || host.endsWith("." + d))) {
-  window.stop();
-  const toBlockPage = () => api.RUNTIME("openLink", { tab: { tabbed: false }, url: `${BLOCK_PAGE}?site=${encodeURIComponent(host)}` });
-  if (document.visibilityState === "visible") toBlockPage();
-  else document.addEventListener("visibilitychange", function go() {
-    if (document.visibilityState !== "visible") return;
-    document.removeEventListener("visibilitychange", go);
-    toBlockPage();
+const norm = (h) => (h || "").toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/:?#]/)[0];
+const covers = (h, d) => h === d || h.endsWith("." + d);
+const host = norm(location.hostname);
+const getOverrides = (cb) => api.RUNTIME("localData", { data: ["blockAdd", "blockAllow"] }, ({ data }) => cb(data.blockAdd || [], data.blockAllow || []));
+const saveOverrides = (add, allow) => api.RUNTIME("localData", { data: { blockAdd: add, blockAllow: allow } });
+const blockedList = (add, allow) => [...new Set([...BLOCKED, ...add])].filter((d) => !allow.includes(d));
+const toBlockPage = (site) => api.RUNTIME("openLink", { tab: { tabbed: false }, url: `${BLOCK_PAGE}?site=${encodeURIComponent(site)}` });
+const onBlockPage = () => location.href.startsWith(BLOCK_PAGE);
+// commands get their arguments as one array (omnibar.js execute: meta.code.call(meta.code, args))
+const firstArg = (args) => (Array.isArray(args) ? args[0] : args);
+const siteHere = () => (onBlockPage() ? new URLSearchParams(location.search).get("site") : host);
+
+if (window === top && /^https?:$/.test(location.protocol)) {
+  getOverrides((add, allow) => {
+    if (!blockedList(add, allow).some((d) => covers(host, d))) return;
+    window.stop();
+    if (document.visibilityState === "visible") return toBlockPage(host);
+    document.addEventListener("visibilitychange", function go() {
+      if (document.visibilityState !== "visible") return;
+      document.removeEventListener("visibilitychange", go);
+      toBlockPage(host);
+    });
   });
+}
+
+// :block [site]   block a site (default: this one)
+api.addCommand("block", "Block a site (default: this one)", (args) => {
+  const site = norm(firstArg(args) || siteHere());
+  if (!site) return api.Front.showBanner("Nothing to block here");
+  getOverrides((add, allow) => {
+    saveOverrides([...new Set([...add, site])], allow.filter((d) => d !== site));
+    api.Front.showBanner(`Blocked ${site}`);
+    if (!onBlockPage() && covers(host, site)) toBlockPage(host);
+  });
+});
+// :unblock [site] unblock a site (default: this one, or the one this block page is for)
+api.addCommand("unblock", "Unblock a site (default: this one)", (args) => {
+  const site = norm(firstArg(args) || siteHere());
+  if (!site) return api.Front.showBanner("Nothing to unblock here");
+  getOverrides((add, allow) => {
+    const fromConfig = BLOCKED.filter((d) => covers(site, d));
+    saveOverrides(add.filter((d) => !covers(site, d)), [...new Set([...allow, ...fromConfig])]);
+    api.Front.showBanner(`Unblocked ${site}`);
+    if (onBlockPage()) location.href = `https://${site}`;
+  });
+});
+// :blocklist      show what's blocked right now
+api.addCommand("blocklist", "Show blocked sites", () => getOverrides((add, allow) =>
+  api.Front.showBanner(`Blocked: ${blockedList(add, allow).join(", ") || "nothing"}`)));
+
+// --- Loading bar (Deta/Zen style pill, rasyidrafi/zen-deta-loading-bar, soft grey-white) --------------
+// a short centred bar that pulses 20px <-> 120px while loading; full loads via load, in-page navigations
+// via the Navigation API; shadow root so site CSS can't touch it; top frame only; never takes clicks
+if (window === top) {
+  const barHost = document.createElement("div");
+  barHost.style.cssText = "position:fixed;top:8px;left:0;right:0;height:4px;z-index:2147483647;pointer-events:none;";
+  const shadow = barHost.attachShadow({ mode: "closed" });
+  shadow.innerHTML = `<style>
+    .bar {
+      position: absolute; top: 0; left: 50%; width: 20px; height: 4px;
+      transform: translateX(-50%);
+      background: #dedede; border-radius: 999px;
+      box-shadow: 0 0 8px rgba(222, 222, 222, 0.35);
+      opacity: 0;
+    }
+    #w { transition: opacity .3s ease; }
+    .loading .bar { opacity: 1; animation: pulse 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate; }
+    /* finishing: keep pulsing and fade the wrapper, so the bar never snaps back to a plain box */
+    .loading.done { opacity: 0; }
+    @keyframes pulse {
+      0%   { width: 20px;  opacity: .3; transform: translateX(-50%) scale(.9); }
+      50%  { opacity: .7; transform: translateX(-50%) scale(.95); }
+      100% { width: 120px; opacity: 1;  transform: translateX(-50%) scale(1.02); }
+    }
+  </style><div id="w"><div class="bar"></div></div>`;
+  const w = shadow.getElementById("w");
+  let safety;
+  const start = () => { w.className = "loading"; clearTimeout(safety); safety = setTimeout(done, 15000); };
+  function done() {
+    clearTimeout(safety);
+    if (w.className !== "loading") return;
+    w.className = "loading done";
+    setTimeout(() => { if (w.className === "loading done") w.className = ""; }, 350);
+  }
+  (document.documentElement || document).appendChild(barHost);
+  if (document.readyState !== "complete") { start(); window.addEventListener("load", done, { once: true }); }
+  if (window.navigation) {
+    navigation.addEventListener("navigate", (e) => { if (!e.hashChange && !e.downloadRequest) start(); });
+    navigation.addEventListener("navigatesuccess", done);
+    navigation.addEventListener("navigateerror", done);
+  }
 }
 
 // --- Settings ---------------------------------------------------------------
@@ -33,7 +116,7 @@ api.map("<Ctrl-u>", "e");
 // d and cmd+w: close tab; the last tab becomes a new tab, and the last new tab stays.
 // cmd+w reaches the page because nix moves Helium's "Close Tab" menu item to cmd+opt+ctrl+w (system.nix).
 // opened directly (not chrome://newtab) so the page gets focus, not the address bar
-const NEWTAB = "file:///Users/whyyor/Wiki/mac/helium/newtab.html";
+const NEWTAB = "file:///Users/whyyor/Configration/helium/newtab.html";
 // this config's RUNTIME copy starts with repeats undefined, so the first closeTab on a page closed nothing
 const closeThisTab = () => { api.RUNTIME.repeats = 1; api.RUNTIME("closeTab"); };
 function closeTabSafe() {
@@ -44,6 +127,30 @@ function closeTabSafe() {
     closeThisTab();
   });
 }
+// new tab page: fill its "open tabs" panel (the page itself can't see tabs)
+if (location.href.startsWith(NEWTAB)) {
+  const tabRow = (t) => {
+    const a = Object.assign(document.createElement("a"), { className: "row", href: "#" });
+    const icon = Object.assign(document.createElement("img"), { src: t.favIconUrl || "", alt: "" });
+    const title = Object.assign(document.createElement("span"), { className: "title", textContent: t.title || t.url });
+    const url = Object.assign(document.createElement("span"), { className: "url" });
+    try { url.textContent = new URL(t.url).hostname.replace(/^www\./, ""); } catch { url.textContent = t.url; }
+    a.append(icon, title, url);
+    a.addEventListener("click", (e) => { e.preventDefault(); api.RUNTIME("focusTab", { tabId: t.id, windowId: t.windowId }); });
+    return a;
+  };
+  const renderTabs = () => api.RUNTIME("getTabs", { queryInfo: { currentWindow: true } }, ({ tabs }) => {
+    const list = document.getElementById("tabs");
+    if (!list) return;
+    const others = tabs.filter((t) => !t.url.startsWith(NEWTAB));
+    const empty = Object.assign(document.createElement("div"), { className: "empty", textContent: "no other tabs" });
+    list.replaceChildren(...(others.length ? others.map(tabRow) : [empty]));
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderTabs);
+  else renderTabs();
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && renderTabs());
+}
+
 api.mapkey("d", "#3Close tab (never the last one)", closeTabSafe);
 api.mapkey("<Meta-w>", "#3Close tab (never the last one)", closeTabSafe);
 api.imapkey("<Meta-w>", "#3Close tab (never the last one)", closeTabSafe);
@@ -56,9 +163,27 @@ api.mapkey("gb", "#3Search open tabs", () => api.Front.openOmnibar({ type: "Tabs
 // --- History and opening ------------------------------------------------------------
 api.map("H", "S");      // back
 api.map("L", "D");      // forward
+// block page: history is [previous page, blocked site, block page], so a plain back lands on the
+// blocked site and bounces here again; skip two, or close the tab if the blocked site came first
+api.mapkey("H", "#4Go back past the blocked site", () => {
+  if (history.length > 2) history.go(-2);
+  else closeTabSafe();
+}, { domain: new RegExp("^" + BLOCK_PAGE.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")) });
 api.map("o", "go");     // open URL in this tab
-api.map("O", "t");      // open URL in a new tab
+api.map("O", "t");      // open URL in a new tab (copied before t is replaced below)
+api.mapkey("t", "#3Open the new tab page", () => api.RUNTIME("openLink", { tab: { tabbed: true }, url: NEWTAB }));
 api.map("F", "af");     // hint a link into a new active tab
+// r reloads (default); R hard-reloads instead of Surfingkeys' tab-right (J already has that)
+api.mapkey("R", "#4Hard reload (skip cache)", () => { api.RUNTIME.repeats = 1; api.RUNTIME("reloadTab", { nocache: true }); });
+
+// --- :reload / :source / gR: re-read ~/.surfingkeys.js (same call as the options page), reload the page ---
+const reloadConfig = () => api.RUNTIME("loadSettingsFromUrl", { url: "file:///Users/whyyor/.surfingkeys.js" }, (r) => {
+  if (r && r.status === "Succeeded") location.reload();
+  else api.Front.showBanner(`Config not reloaded: ${(r && r.error) || "unknown error"}`);
+});
+api.addCommand("reload", "Reload Surfingkeys config", reloadConfig);
+api.addCommand("source", "Reload Surfingkeys config", reloadConfig);
+api.mapkey("gR", "#0Reload Surfingkeys config", reloadConfig);
 
 // --- Off: the LLM chat (nothing configured, avoid opening it by accident) ----------
 api.unmap("A");
