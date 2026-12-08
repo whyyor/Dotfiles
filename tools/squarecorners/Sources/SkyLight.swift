@@ -25,6 +25,19 @@ enum SkyLight {
     private static let reenableUpdate = sym("SLSReenableUpdate", UpdateFn.self)
     private static var cid: Int32 { mainConn?() ?? 0 }
 
+    private typealias SpacesForWindowsFn = @convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?
+    private typealias SpaceTypeFn = @convention(c) (Int32, UInt64) -> Int32
+    private static let spacesForWindows = sym("SLSCopySpacesForWindows", SpacesForWindowsFn.self)
+    private static let spaceType = sym("SLSSpaceGetType", SpaceTypeFn.self)
+
+    // Native fullscreen windows sit on their own space (type 4); they're already square
+    static func isOnFullscreenSpace(_ id: CGWindowID) -> Bool {
+        guard let spacesForWindows, let spaceType,
+              let spaces = spacesForWindows(cid, 0x7, [id] as CFArray)?.takeRetainedValue() as? [NSNumber]
+        else { return false }
+        return spaces.contains { spaceType(cid, $0.uint64Value) == 4 }
+    }
+
     static var onEvent: (() -> Void)?
 
     static func start(_ handler: @escaping () -> Void) {

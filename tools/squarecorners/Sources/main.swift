@@ -92,7 +92,8 @@ final class Controller {
                       // Skip windows hidden behind a same-app window with identical frame
                       claimed.insert("\(pid):\(cg)").inserted else { continue }
                 targets.insert(id)
-                guard isMostlyOnScreen(cg, mainH: mainH), !isFullscreen(cg, mainH: mainH) else {
+                guard isMostlyOnScreen(cg, mainH: mainH), !isFullscreen(cg, mainH: mainH),
+                      !SkyLight.isOnFullscreenSpace(id) else {
                     // Pre-build overlays for windows on other workspaces so the first switch is instant too
                     let o = overlays[id] ?? WindowOverlay(windowID: id, rule: rule)
                     overlays[id] = o
