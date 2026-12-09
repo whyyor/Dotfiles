@@ -31,7 +31,6 @@
       "homebrew-ffmpeg/ffmpeg/ffmpeg"
       "tree-sitter-cli"
       "yazi"
-      "bitwarden-cli"
       "mole"
       "tlrc"
       "noodle"

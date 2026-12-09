@@ -102,6 +102,10 @@
       enableAdvancedSettings = true;
       useMpvOsd = true;
       useUserDefinedConfDir = false;
+      # as little window chrome as IINA allows (no setting hides the title bar for good)
+      edgeToEdgeVideo = true;               # video fills the window; title bar only floats over it
+      dockedControlBarAndTitlebar = false;  # never a separate bar strip
+      controlBarAutoHideTimeout = 1;        # title bar + controls vanish 1s after the mouse stops
     };
   };
 

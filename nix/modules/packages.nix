@@ -23,6 +23,9 @@
     pkgs.herdr
     pkgs.ghidra
     pkgs.matcha
+    pkgs.choose-gui # fuzzy picker for helium/bw-fill.sh
+    pkgs.terminal-notifier # its notifications (osascript ones from Karabiner never show)
+    pkgs.bitwarden-cli # bw: saves/edits for bw-fill.sh (rbw can't write to Vaultwarden ≥1.37.1, doy/rbw#385)
     inputs.opengh.packages.${pkgs.stdenv.hostPlatform.system}.opengh
   ];
 

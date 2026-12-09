@@ -85,6 +85,16 @@ in {
       fi
     '';
 
+    # pick: the monokai keyboard picker helium/bw-fill.sh uses; same build-when-changed as fileclip
+    pick = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      src="${dotfiles}/scripts/pick.swift"
+      bin="$HOME/.local/bin/pick"
+      if [ -f "$src" ] && [ -x /usr/bin/swiftc ] && [ "$src" -nt "$bin" -o ! -e "$bin" ]; then
+        run mkdir -p "$HOME/.local/bin"
+        run /usr/bin/swiftc -O "$src" -o "$bin"
+      fi
+    '';
+
     # noodle rewrites its config at runtime, so seed once instead of linking
     noodleConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -f "$HOME/.config/noodle/config.yml" ]; then
@@ -132,6 +142,18 @@ in {
           || echo "opencode-native install failed (offline?)"
       fi
     '';
+  };
+
+  # Bitwarden/Vaultwarden CLI with a background agent: the vault stays unlocked in memory until lock_timeout,
+  # lookups take milliseconds. Used by helium/bw-fill.sh (hyper+; / hyper+' / hyper+\); replaces bitwarden-cli
+  programs.rbw = {
+    enable = true;
+    settings = {
+      email = "whyyor@gmail.com";
+      base_url = "https://whyyor.tail859a87.ts.net";
+      lock_timeout = 28800; # 8h
+      pinentry = pkgs.pinentry_mac;
+    };
   };
 
   # shared by manual runs and the daemon

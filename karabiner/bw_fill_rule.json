@@ -1,0 +1,59 @@
+{
+  "description": "Bitwarden: hyper+; fills a login, hyper+' the password only, hyper+\\ fills and submits, in any app (helium/bw-fill.sh)",
+  "manipulators": [
+    {
+      "type": "basic",
+      "from": {
+        "key_code": "semicolon",
+        "modifiers": {
+          "mandatory": [
+            "left_control",
+            "left_option",
+            "left_shift"
+          ]
+        }
+      },
+      "to": [
+        {
+          "shell_command": "/bin/zsh /Users/whyyor/Configration/helium/bw-fill.sh"
+        }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": {
+        "key_code": "quote",
+        "modifiers": {
+          "mandatory": [
+            "left_control",
+            "left_option",
+            "left_shift"
+          ]
+        }
+      },
+      "to": [
+        {
+          "shell_command": "/bin/zsh /Users/whyyor/Configration/helium/bw-fill.sh password"
+        }
+      ]
+    },
+    {
+      "type": "basic",
+      "from": {
+        "key_code": "backslash",
+        "modifiers": {
+          "mandatory": [
+            "left_control",
+            "left_option",
+            "left_shift"
+          ]
+        }
+      },
+      "to": [
+        {
+          "shell_command": "/bin/zsh /Users/whyyor/Configration/helium/bw-fill.sh submit"
+        }
+      ]
+    }
+  ]
+}
