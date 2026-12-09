@@ -24,11 +24,28 @@ const canvasColor = () => {
   return dark ? [18, 18, 18, 1] : [255, 255, 255, 1];
 };
 
+// Opacity actually applied to an element: its own times every ancestor's (memoised per report)
+let opacityCache = new Map();
+const effectiveOpacity = (el) => {
+  if (!el || el === document.documentElement) return 1;
+  if (opacityCache.has(el)) return opacityCache.get(el);
+  const s = getComputedStyle(el);
+  const o = (s.visibility === "hidden" ? 0 : +s.opacity) * effectiveOpacity(el.parentElement);
+  opacityCache.set(el, o);
+  return o;
+};
+
+// Loading bars and hairlines hug an edge; skip anything thinner than this across the sampled edge
+const THIN = 8;
+
 // Paint-ordered stack at the point, composited until an opaque background is reached
-const colorAt = (x, y, base) => {
+const colorAt = (x, y, base, horizontal) => {
   const layers = [];
   for (const el of document.elementsFromPoint(x, y)) {
+    const r = el.getBoundingClientRect();
+    if ((horizontal ? r.height : r.width) < THIN) continue;
     const c = toRGBA(getComputedStyle(el).backgroundColor);
+    c[3] *= effectiveOpacity(el);
     if (c[3] === 0) continue;
     layers.push(c);
     if (c[3] > 0.99) break;
@@ -45,16 +62,17 @@ const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).pad
 
 let last = "";
 const report = () => {
-  if (document.visibilityState !== "visible" || !document.documentElement) return;
+  if (document.visibilityState !== "visible" || document.readyState === "loading") return;
+  opacityCache = new Map();
   const base = canvasColor(), W = innerWidth, H = innerHeight;
   const along = (f) => Array.from({ length: K }, (_, i) => hex(f((i + 0.5) / K)));
   const msg = {
     win: [screenX, screenY, outerWidth, outerHeight],
     view: [W, H, devicePixelRatio],
-    left: along((t) => colorAt(1, t * H, base)),
-    right: along((t) => colorAt(W - 2, t * H, base)),
-    bottom: along((t) => colorAt(t * W, H - 2, base)),
-    top: along((t) => colorAt(t * W, 1, base)),
+    left: along((t) => colorAt(1, t * H, base, false)),
+    right: along((t) => colorAt(W - 2, t * H, base, false)),
+    bottom: along((t) => colorAt(t * W, H - 2, base, true)),
+    top: along((t) => colorAt(t * W, 1, base, true)),
   };
   const json = JSON.stringify(msg);
   if (json === last) return;
@@ -81,4 +99,6 @@ new MutationObserver(schedule).observe(document, {
 });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule);
 setInterval(schedule, 2000);  // catches CSS transitions/animations the observers miss
-schedule();
+// First sample after parsing: forcing styles at document_start trips pages' preload checks
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule, { once: true });
+else schedule();

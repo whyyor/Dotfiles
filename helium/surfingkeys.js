@@ -129,8 +129,8 @@ api.map("<Ctrl-d>", "d");
 api.map("<Ctrl-u>", "e");
 
 // --- Tabs (Vimma keys) ----------------------------------------------------------
-// d and cmd+w: close tab; the last tab becomes a new tab, and the last new tab stays.
-// cmd+w reaches the page because nix moves Helium's "Close Tab" menu item to cmd+opt+ctrl+w (system.nix).
+// d: close tab; the last tab becomes a new tab, and the last new tab stays.
+// cmd+w does the same everywhere via Karabiner + helium/close-tab.applescript.
 // opened directly (not chrome://newtab) so the page gets focus, not the address bar
 const NEWTAB = "file:///Users/whyyor/Configration/helium/newtab.html";
 // this config's RUNTIME copy starts with repeats undefined, so the first closeTab on a page closed nothing
@@ -168,8 +168,6 @@ if (location.href.startsWith(NEWTAB)) {
 }
 
 api.mapkey("d", "#3Close tab (never the last one)", closeTabSafe);
-api.mapkey("<Meta-w>", "#3Close tab (never the last one)", closeTabSafe);
-api.imapkey("<Meta-w>", "#3Close tab (never the last one)", closeTabSafe);
 api.map("u", "X");      // reopen closed tab
 api.map("J", "R");      // next tab
 api.map("K", "E");      // previous tab

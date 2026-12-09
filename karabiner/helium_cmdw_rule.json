@@ -1,0 +1,18 @@
+{
+  "description": "Helium: cmd+w never closes the last tab (helium/close-tab.applescript)",
+  "manipulators": [
+    {
+      "type": "basic",
+      "from": {
+        "key_code": "w",
+        "modifiers": { "mandatory": ["command"] }
+      },
+      "to": [
+        { "shell_command": "/usr/bin/osascript /Users/whyyor/Configration/helium/close-tab.applescript" }
+      ],
+      "conditions": [
+        { "type": "frontmost_application_if", "bundle_identifiers": ["^net\\.imput\\.helium$"] }
+      ]
+    }
+  ]
+}

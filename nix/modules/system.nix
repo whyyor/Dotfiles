@@ -59,7 +59,8 @@
 
   system.defaults = {
     dock.autohide = true;
-    dock.autohide-delay = 0.0;
+    # effectively never shows (the Dock process must keep running for Mission Control/Spaces)
+    dock.autohide-delay = 1000.0;
     dock.autohide-time-modifier = 0.4;
     dock.persistent-apps = [
       "/Applications/Helium.app"
@@ -86,10 +87,6 @@
     trackpad = {
       Clicking = true;
       TrackpadThreeFingerDrag = true;
-    };
-    # cmd+opt+ctrl+w closes the tab; frees cmd+w for Surfingkeys, which never closes the last tab
-    CustomUserPreferences."net.imput.helium".NSUserKeyEquivalents = {
-      "Close Tab" = "@~^w";
     };
     # Scoot (keyboard cursor): vi keys, hyper+Return element mode, hyper+Space grid mode
     CustomUserPreferences."com.mjrusso.Scoot" = {
