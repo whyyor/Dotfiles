@@ -70,7 +70,7 @@
     dock.mru-spaces = false;
     finder.QuitMenuItem = true;
     finder.AppleShowAllFiles = true;
-    universalaccess.reduceMotion = true;
+    universalaccess.reduceMotion = false;
     loginwindow.GuestEnabled = false;
     NSGlobalDomain = {
       AppleShowAllExtensions = true;

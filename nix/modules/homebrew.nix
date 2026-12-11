@@ -89,6 +89,7 @@
       "mactex-no-gui"
       "scoot"
       "helium-browser"
+      "rex-app" # Rex self-updates (auto_updates), so not greedy
       "steam"
       "vorssaint"
       "hopper-disassembler"

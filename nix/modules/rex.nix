@@ -30,7 +30,7 @@ in {
         -data "$(printf '%s' '${activityJson}' | /usr/bin/xxd -p | /usr/bin/tr -d '\n')"
     '';
 
-    # flat chrome: no backdrop blur behind the toolbar (interfaceStyle=classic made it grayer, so it stays useTheme)
+    # flat chrome: windowBlurPercent=0 only affects the desktop behind the window, not the toolbar
     home.activation.rexMinimalChrome = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       run /usr/bin/defaults write com.superlogical.rex Workspace.windowBlurPercent -int 0
     '';
@@ -67,7 +67,7 @@ in {
     "Workspace.paneDensity" = "compact";
     "Workspace.paneHeaderVisibility" = "never";
     "Workspace.showsPaneHeaders" = false;
-    "Workspace.interfaceStyle" = "useTheme";
+    "Workspace.interfaceStyle" = "blendTheme"; # Classic + theme tint: weaker fade under the revealed toolbar (plain classic was grayer)
     "Workspace.appearance" = "dark";
     "Workspace.showsSpecularHighlights" = false;
     "Workspace.tabIconTintMode" = "off";
