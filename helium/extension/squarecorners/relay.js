@@ -1,6 +1,8 @@
 // Relays content-script reports to the squarecorners native host; backs off if the host is missing.
 // Also remembers each tab's last report and sends it the moment the tab is switched to: the page's own report
-// needs the tab to render first (a frame or more on heavy pages), so without this the previous tab's colours linger
+// needs the tab to render first (a frame or more on heavy pages), so without this the previous tab's colours linger.
+// Only the tab on show in its window gets painted: a slow page switched away from mid-measurement still reports,
+// and that late report used to land on the tab switched to (its colours then stuck there)
 let port = null;
 let failedAt = 0;
 
@@ -27,21 +29,35 @@ const persist = () => {
   saveTimer = setTimeout(() => chrome.storage.session.set({ squarecornersTabs: Object.fromEntries(byTab) }).catch(() => {}), 1000);
 };
 
-chrome.runtime.onMessage.addListener((msg, sender) => {
+// windowId -> tab on show, kept from tab events (a query per report would be slower than the report)
+const shownIn = new Map();
+const knownShown = chrome.tabs.query({ active: true }).then((tabs) => {
+  for (const t of tabs) if (!shownIn.has(t.windowId)) shownIn.set(t.windowId, t.id);
+}).catch(() => {});
+
+chrome.runtime.onMessage.addListener(async (msg, sender) => {
   if (!msg?.win) return;   // only edge reports (squarecorners/edges.js); other features share this extension
-  send(msg);
-  if (sender.tab) { byTab.set(sender.tab.id, msg); persist(); }
+  const tab = sender.tab;
+  if (!tab) return send(msg);
+  byTab.set(tab.id, msg);
+  persist();
+  await knownShown;
+  if ((shownIn.get(tab.windowId) ?? tab.id) === tab.id) send(msg);
 });
 
-const showRemembered = async (tabId) => {
+const showRemembered = async (tabId, windowId) => {
   await restored;
   const rep = byTab.get(tabId);
-  if (rep) send(rep);
+  if (rep && shownIn.get(windowId) === tabId) send(rep);   // switched on again meanwhile: not this tab's turn
 };
-chrome.tabs.onActivated.addListener(({ tabId }) => showRemembered(tabId));
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  shownIn.set(windowId, tabId);
+  showRemembered(tabId, windowId);
+});
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return;
   const [tab] = await chrome.tabs.query({ active: true, windowId });
-  if (tab) showRemembered(tab.id);
+  if (tab) { shownIn.set(windowId, tab.id); showRemembered(tab.id, windowId); }
 });
 chrome.tabs.onRemoved.addListener((tabId) => { byTab.delete(tabId); persist(); });
+chrome.windows.onRemoved.addListener((windowId) => shownIn.delete(windowId));

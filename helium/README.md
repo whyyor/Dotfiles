@@ -44,3 +44,16 @@ store has a new version, and refuses to patch if the code it changes has moved. 
 Once per Mac: remove the store Surfingkeys, **Load unpacked** → `~/.local/share/surfingkeys-patched`, then in its
 settings: **Load settings from** `/Users/whyyor/.surfingkeys.js`, **Allow User Scripts**, **Allow access to file URLs**.
 After an update: reload Surfingkeys in `helium://extensions`.
+
+## monokai-whyyor theme
+
+`theme/manifest.json` is a Chrome theme in Rex's colours: `#0b0e13` frame, toolbar, tab strip and empty-tab
+background, `#1c1a22` address bar, `#dedede` text. The empty-tab background is the point: before a page paints its
+first frame (a new tab, `t`), Helium shows the theme's `ntp_background` instead of its default grey, so new tabs
+blend straight into the pages and squarecorners' corners already match.
+
+Chrome only accepts code-free themes, so this can't live inside whyyor-browser-utils; it's its own extension.
+
+Once per Mac: `helium://extensions` → **Load unpacked** → `~/Configration/helium/theme`. To remove it:
+**Settings → Appearance → Reset to default** (themes don't get a removable card). After editing a colour, load it
+unpacked again.

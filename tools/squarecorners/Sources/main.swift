@@ -70,6 +70,22 @@ final class Controller {
                                                     kCGNullWindowID) as? [[String: Any]],
               let mainH = NSScreen.screens.first?.frame.height else { return }
 
+        // Popups (Helium's address-bar dropdown, menus, bubbles) are their own windows inside a bigger window of the
+        // same app; decorating them drew a ghost frame around their transparent shadow margin
+        var appRects: [pid_t: [CGRect]] = [:]
+        for info in list where (info[kCGWindowLayer as String] as? Int) == 0 {
+            guard let pid = info[kCGWindowOwnerPID as String] as? pid_t,
+                  let b = info[kCGWindowBounds as String] as? NSDictionary,
+                  let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
+            appRects[pid, default: []].append(r)
+        }
+        func isPopup(_ pid: pid_t, _ r: CGRect) -> Bool {
+            (appRects[pid] ?? []).contains { o in
+                let i = o.intersection(r)
+                return o.width * o.height > r.width * r.height * 1.5 && !i.isNull && i.width * i.height >= r.width * r.height * 0.8
+            }
+        }
+
         var seen = Set<CGWindowID>(), targets = Set<CGWindowID>()
         var claimed = Set<String>()
         var z = 0
@@ -89,6 +105,7 @@ final class Controller {
                       let bounds = info[kCGWindowBounds as String] as? NSDictionary,
                       let cg = CGRect(dictionaryRepresentation: bounds as CFDictionary),
                       cg.width >= Config.minWindowSize.width, cg.height >= Config.minWindowSize.height,
+                      !isPopup(pid, cg),
                       // Skip windows hidden behind a same-app window with identical frame
                       claimed.insert("\(pid):\(cg)").inserted else { continue }
                 targets.insert(id)

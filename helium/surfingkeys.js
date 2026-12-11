@@ -72,7 +72,18 @@ function closeTabSafe() {
 if (location.href.startsWith(NEWTAB)) {
   const tabRow = (t) => {
     const a = Object.assign(document.createElement("a"), { className: "row", href: "#" });
-    const icon = Object.assign(document.createElement("img"), { src: t.favIconUrl || "", alt: "" });
+    // no favicon (or one that fails to load): an emoji for the kind of page instead of a broken image
+    const emoji = () => {
+      let u; try { u = new URL(t.url); } catch { return "🌐"; }
+      if (u.protocol === "file:") return "📄";
+      return /^(localhost|127\.|0\.0\.0\.0|\[::1\])|\.local$/.test(u.hostname) ? "🛠️" : "🌐";
+    };
+    const glyph = () => Object.assign(document.createElement("span"), { className: "icon", textContent: emoji() });
+    let icon = glyph();
+    if (t.favIconUrl) {
+      icon = Object.assign(document.createElement("img"), { src: t.favIconUrl, alt: "" });
+      icon.addEventListener("error", () => icon.replaceWith(glyph()), { once: true });
+    }
     const title = Object.assign(document.createElement("span"), { className: "title", textContent: t.title || t.url });
     const url = Object.assign(document.createElement("span"), { className: "url" });
     try { url.textContent = new URL(t.url).hostname.replace(/^www\./, ""); } catch { url.textContent = t.url; }
