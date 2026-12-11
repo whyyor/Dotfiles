@@ -95,6 +95,12 @@ in {
       fi
     '';
 
+    # Surfingkeys with a 15ms URL-bar delay instead of a hard-coded 200ms: latest from the Chrome Web Store, patched,
+    # loaded unpacked from ~/.local/share/surfingkeys-patched; a no-op unless the store has a new version
+    surfingkeysPatched = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run env PATH=/usr/bin:/bin /bin/zsh "${dotfiles}/helium/surfingkeys-patched.sh" || true
+    '';
+
     # Bitwarden.app: terminal-notifier with the Bitwarden icon for bw-fill.sh notifications (rebuilt when either changes)
     bwNotifier = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       run /bin/zsh "${dotfiles}/scripts/bw-notifier.sh" \

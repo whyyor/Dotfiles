@@ -1,5 +1,6 @@
--- cmd+w in Helium (karabiner/helium_cmdw_rule.json): close the tab, but never the window's last one.
--- Last tab: a real page becomes the new tab page; the new tab page itself stays.
+-- cmd+w in Helium (karabiner/helium_cmdw_rule.json): close the tab. A window's last tab closes the window when
+-- other Helium windows exist; only the very last window keeps its last tab (a real page becomes the new tab page,
+-- the new tab page itself stays), so stray New Tab windows can't pile up.
 on run
 	set newTabURL to "file:///Users/whyyor/Configration/helium/newtab.html"
 	tell application "Helium"
@@ -9,6 +10,10 @@ on run
 		set u to URL of active tab of w
 		if n > 1 then
 			close active tab of w
+			return
+		end if
+		if (count of windows) > 1 then
+			close w
 			return
 		end if
 		if u does not contain "newtab" then

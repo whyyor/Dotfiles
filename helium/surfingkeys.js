@@ -56,12 +56,16 @@ api.mapkey("G", "#2Scroll to the bottom", readerScroll("bottom", () => scrollTo(
 const NEWTAB = "file:///Users/whyyor/Configration/helium/newtab.html";
 // this config's RUNTIME copy starts with repeats undefined, so the first closeTab on a page closed nothing
 const closeThisTab = () => { api.RUNTIME.repeats = 1; api.RUNTIME("closeTab"); };
+// a window's last tab closes the window when other windows exist; only the very last window keeps its last tab
 function closeTabSafe() {
   api.RUNTIME("getTabs", { queryInfo: { currentWindow: true } }, ({ tabs }) => {
     if (tabs.length > 1) return closeThisTab();
-    if (location.href.includes("newtab")) return api.Front.showBanner("Last tab · quit with cmd+q");
-    api.RUNTIME("openLink", { tab: { tabbed: true }, url: NEWTAB });
-    closeThisTab();
+    api.RUNTIME("getTabs", { queryInfo: {} }, ({ tabs: all }) => {
+      if (new Set(all.map((t) => t.windowId)).size > 1) return closeThisTab();
+      if (location.href.includes("newtab")) return api.Front.showBanner("Last tab · quit with cmd+q");
+      api.RUNTIME("openLink", { tab: { tabbed: true }, url: NEWTAB });
+      closeThisTab();
+    });
   });
 }
 // new tab page: fill its "open tabs" panel (the page itself can't see tabs)

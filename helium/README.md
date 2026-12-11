@@ -32,3 +32,15 @@ bridge's ID); the native host only accepts this ID.
 
 Unpacked extensions don't pick up file changes on their own: click reload ↻ on
 **whyyor-browser-utils** in `helium://extensions`, then reload your tabs.
+
+## Surfingkeys (patched)
+
+Surfingkeys' URL bar (`t`/`o`) waits a hard-coded 200ms after each keystroke before matching history.
+`surfingkeys-patched.sh` takes the latest Surfingkeys from the Chrome Web Store, sets that wait to 15ms and keeps
+the store's extension ID. `darwin-rebuild` runs it (`home.nix`, `surfingkeysPatched`); it only does work when the
+store has a new version, and refuses to patch if the code it changes has moved. Loaded unpacked from
+`~/.local/share/surfingkeys-patched`.
+
+Once per Mac: remove the store Surfingkeys, **Load unpacked** → `~/.local/share/surfingkeys-patched`, then in its
+settings: **Load settings from** `/Users/whyyor/.surfingkeys.js`, **Allow User Scripts**, **Allow access to file URLs**.
+After an update: reload Surfingkeys in `helium://extensions`.

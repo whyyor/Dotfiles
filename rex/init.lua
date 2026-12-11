@@ -57,6 +57,9 @@ rex.action{
 rex.bind("ctrl+space>c", "tab_new_reveal")
 rex.bind("cmd+t", "tab_new_reveal")
 
+-- Leader + x: close the current tab
+rex.bind("ctrl+space>x", "client.tab.close")
+
 -- Leader + 1..9: go to that tab, then show the tab bar briefly (herdr's numbered tabs)
 rex.action{
   name  = "tab_goto_reveal",

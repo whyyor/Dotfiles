@@ -8,6 +8,9 @@
   <script>
     // loader: new tabs open as ?go=<url> (surfingkeys.js), searches as ?q=; a fresh tab has no page while the
     // server thinks, so this one shows the loading pill at once and replaces itself (no history entry)
+    // restored by back/forward: Chrome closed Surfingkeys' connections when the page was cached and Surfingkeys
+    // doesn't reconnect (: t o go dead), so start fresh; a local page reloads instantly
+    addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
     (() => {
       const s = location.search;
       if (/^\?q=./.test(s)) return document.documentElement.classList.add("loader");
