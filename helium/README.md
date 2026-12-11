@@ -1,23 +1,34 @@
 # Helium
 
-## squarecorners bridge extension
+## whyyor-browser-utils extension
 
-Makes Helium's window corners square (part of `tools/squarecorners`). The extension lives in this
-repo at `~/Configration/tools/squarecorners/extension/` and is loaded unpacked, straight from there.
+One unpacked extension for everything Surfingkeys can't do from inside a page. Lives at
+`~/Configration/helium/extension/`, loaded straight from there.
+
+| Part | What it does |
+|---|---|
+| `squarecorners/` | Square window corners: reports page edge colours to `tools/squarecorners` over native messaging. |
+| `inject.js` | After install or reload, starts the page scripts in already-open tabs (no reloading tabs) |
+| `newtabs.js` | Every new tab that starts on a web page (links, cmd+click, other apps) goes through `newtab.html?go=`, so the loading pill shows at once |
+| `pill.js` | The loading pill on every page, from the very start of the page |
+| `blocking.js`, `blocked.html` | Site blocking by Chrome itself (declarativeNetRequest): blocked sites go straight to the block page. Block page keys: `u` this visit, `U` unblock, `b` back, `o` new tab, `d` close. Surfingkeys' `:block` `:unblock` `:unblockonce` `:blocklist` reach it through `bridge.js` |
+
+Its `key` in `manifest.json` fixes the ID at `adneeniefnenfdndajmmjmpobphafidl` (the old squarecorners
+bridge's ID); the native host only accepts this ID.
 
 ### Load it (once per Mac)
 
-1. Run `sudo darwin-rebuild switch --flake ~/Configration/nix#whyyor`. This registers the native-messaging
-   host Helium uses to talk to squarecorners.
-2. Build the binary: `squarecorners-rebuild` (needs Xcode or the Command Line Tools).
+1. Run `sudo darwin-rebuild switch --flake ~/Configration/nix#whyyor` (registers the native-messaging host).
+2. Build squarecorners: `squarecorners-rebuild` (needs Xcode or the Command Line Tools).
 3. In Helium, open `helium://extensions`:
    - turn on **Developer mode** (top right)
-   - **Load unpacked** → select `~/Configration/tools/squarecorners/extension`
-   - check that the ID is `adneeniefnenfdndajmmjmpobphafidl` (fixed by the `key` in `manifest.json`;
-     the native host only accepts this ID)
-4. Open any page: the corners should be square, with no grey outline.
+   - remove **squarecorners bridge** if it's still there (same ID)
+   - **Load unpacked** → select `~/Configration/helium/extension`
+   - check the ID is `adneeniefnenfdndajmmjmpobphafidl`
+   - **Details → Allow access to file URLs** on (the new-tab loader opens `newtab.html`)
+4. Open any page: square corners, no grey outline. Open a link in a new tab: the pill shows at once.
 
 ### After editing the extension
 
 Unpacked extensions don't pick up file changes on their own: click reload ↻ on
-**squarecorners bridge** in `helium://extensions`, then reload your tabs.
+**whyyor-browser-utils** in `helium://extensions`, then reload your tabs.

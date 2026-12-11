@@ -1,126 +1,33 @@
 // Surfingkeys for Helium. Linked to ~/.surfingkeys.js by nix/modules/home.nix; reloads on every page load.
 // Surfingkeys settings: "Load settings from" = /Users/whyyor/.surfingkeys.js, and allow access to file URLs.
 
-// --- Focus: blocked sites (replaces the Block Site extension) ------------------------
-// BLOCKED is the permanent list (dotfiles). :block / :unblock add or allow sites on top of it, saved in
-// Surfingkeys' own storage (localData) since an extension can't write this file.
-// Web pages can't navigate to file://, so the background does it via openLink, which updates the
-// active tab, hence waiting until this tab is the visible one.
-const BLOCKED = ["x.com", "instagram.com", "reddit.com", "youtube.com"];
-const BLOCK_PAGE = "file:///Users/whyyor/Configration/helium/blocked.html";
-const norm = (h) => (h || "").toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/:?#]/)[0];
-const covers = (h, d) => h === d || h.endsWith("." + d);
-const host = norm(location.hostname);
-const getOverrides = (cb) => api.RUNTIME("localData", { data: ["blockAdd", "blockAllow", "blockOnce"] }, ({ data }) => cb(data.blockAdd || [], data.blockAllow || [], data.blockOnce || {}));
-const saveOverrides = (add, allow) => api.RUNTIME("localData", { data: { blockAdd: add, blockAllow: allow } });
-const blockedList = (add, allow) => [...new Set([...BLOCKED, ...add])].filter((d) => !allow.includes(d));
-// the full url rides along so unblocking from the block page returns to that exact page, not the home page
-const toBlockPage = (site) => api.RUNTIME("openLink", { tab: { tabbed: false }, url: `${BLOCK_PAGE}?site=${encodeURIComponent(site)}&url=${encodeURIComponent(location.href)}` });
-const blockedUrl = (site) => new URLSearchParams(location.search).get("url") || `https://${site}`;
-const onBlockPage = () => location.href.startsWith(BLOCK_PAGE);
+// --- Focus: blocked sites, enforced by whyyor-browser-utils (helium/extension/blocking.js) ---------------
+// This config can't call the extension directly: utils() sends a DOM event that the extension's bridge.js answers
+const utils = (msg) => new Promise((ok) => {
+  const id = Math.random().toString(36).slice(2);
+  const on = (e) => { const r = JSON.parse(e.detail); if (r.id !== id) return; document.removeEventListener("whyyor:res", on); ok(r); };
+  document.addEventListener("whyyor:res", on);
+  document.dispatchEvent(new CustomEvent("whyyor:cmd", { detail: JSON.stringify({ ...msg, id }) }));
+  setTimeout(() => ok({ text: "whyyor-browser-utils didn't answer (loaded and enabled?)" }), 2000);
+});
 // commands get their arguments as one array (omnibar.js execute: meta.code.call(meta.code, args))
 const firstArg = (args) => (Array.isArray(args) ? args[0] : args);
-const siteHere = () => (onBlockPage() ? new URLSearchParams(location.search).get("site") : host);
-
-if (window === top && /^https?:$/.test(location.protocol)) {
-  getOverrides((add, allow, once) => {
-    if (!blockedList(add, allow).some((d) => covers(host, d))) return;
-    if (Object.entries(once).some(([d, until]) => covers(host, d) && Date.now() < until)) return;  // :unblockonce pass
-    window.stop();
-    if (document.visibilityState === "visible") return toBlockPage(host);
-    document.addEventListener("visibilitychange", function go() {
-      if (document.visibilityState !== "visible") return;
-      document.removeEventListener("visibilitychange", go);
-      toBlockPage(host);
-    });
-  });
-}
-
-// :block [site]   block a site (default: this one)
-api.addCommand("block", "Block a site (default: this one)", (args) => {
-  const site = norm(firstArg(args) || siteHere());
-  if (!site) return api.Front.showBanner("Nothing to block here");
-  getOverrides((add, allow) => {
-    saveOverrides([...new Set([...add, site])], allow.filter((d) => d !== site));
-    api.Front.showBanner(`Blocked ${site}`);
-    if (!onBlockPage() && covers(host, site)) toBlockPage(host);
+const siteCmd = (type) => async (args) => {
+  const r = await utils({ type, site: firstArg(args) || location.hostname });
+  api.Front.showBanner(r.text);
+  if (r.blocked) location.reload();   // the new rule takes this page to the block page
+};
+api.addCommand("block", "Block a site (default: this one)", siteCmd("block"));
+api.addCommand("unblock", "Unblock a site (default: this one)", siteCmd("unblock"));
+api.addCommand("unblockonce", "Allow a blocked site for this visit only", siteCmd("unblockonce"));
+api.addCommand("blocklist", "Show blocked sites", async () => api.Front.showBanner((await utils({ type: "blocklist" })).text));
+// one time: hand the overrides Surfingkeys used to keep (localData) to the extension
+api.RUNTIME("localData", { data: ["blockAdd", "blockAllow", "blockMigrated"] }, ({ data }) => {
+  if (data.blockMigrated || (!(data.blockAdd || []).length && !(data.blockAllow || []).length)) return;
+  utils({ type: "import", add: data.blockAdd || [], allow: data.blockAllow || [] }).then((r) => {
+    if (r.text === "imported") api.RUNTIME("localData", { data: { blockMigrated: true } });
   });
 });
-// :unblock [site] unblock a site (default: this one, or the one this block page is for)
-api.addCommand("unblock", "Unblock a site (default: this one)", (args) => {
-  const site = norm(firstArg(args) || siteHere());
-  if (!site) return api.Front.showBanner("Nothing to unblock here");
-  getOverrides((add, allow) => {
-    const fromConfig = BLOCKED.filter((d) => covers(site, d));
-    saveOverrides(add.filter((d) => !covers(site, d)), [...new Set([...allow, ...fromConfig])]);
-    api.Front.showBanner(`Unblocked ${site}`);
-    if (onBlockPage()) location.href = blockedUrl(site);
-  });
-});
-// :unblockonce [site]  let a blocked site through for this visit only: a 15s pass (covers redirects);
-// later loads, reloads and other tabs are blocked again
-api.addCommand("unblockonce", "Allow a blocked site for this visit only", (args) => {
-  const site = norm(firstArg(args) || siteHere());
-  if (!site) return api.Front.showBanner("Nothing to unblock here");
-  getOverrides((add, allow, once) => {
-    const passes = Object.fromEntries(Object.entries(once).filter(([, until]) => until > Date.now()));
-    passes[site] = Date.now() + 15000;
-    api.RUNTIME("localData", { data: { blockOnce: passes } });
-    api.Front.showBanner(`${site} allowed for this visit`);
-    if (onBlockPage()) location.href = blockedUrl(site);
-  });
-});
-// :blocklist      show what's blocked right now
-api.addCommand("blocklist", "Show blocked sites", () => getOverrides((add, allow) =>
-  api.Front.showBanner(`Blocked: ${blockedList(add, allow).join(", ") || "nothing"}`)));
-
-// --- Loading bar (Deta/Zen style pill, rasyidrafi/zen-deta-loading-bar, soft grey-white) --------------
-// a short centred bar that pulses 20px <-> 120px while loading; full loads via load, in-page navigations
-// via the Navigation API; shadow root so site CSS can't touch it; top frame only; never takes clicks
-if (window === top) {
-  const barHost = document.createElement("div");
-  barHost.style.cssText = "position:fixed;top:8px;left:0;right:0;height:4px;z-index:2147483647;pointer-events:none;";
-  const shadow = barHost.attachShadow({ mode: "closed" });
-  shadow.innerHTML = `<style>
-    .bar {
-      position: absolute; top: 0; left: 50%; width: 20px; height: 4px;
-      transform: translateX(-50%);
-      background: #dedede; border-radius: 999px;
-      box-shadow: 0 0 8px rgba(222, 222, 222, 0.35);
-      opacity: 0;
-    }
-    #w { transition: opacity .3s ease; }
-    .loading .bar { opacity: 1; animation: pulse 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate; }
-    /* finishing: keep pulsing and fade the wrapper, so the bar never snaps back to a plain box */
-    .loading.done { opacity: 0; }
-    @keyframes pulse {
-      0%   { width: 20px;  opacity: .3; transform: translateX(-50%) scale(.9); }
-      50%  { opacity: .7; transform: translateX(-50%) scale(.95); }
-      100% { width: 120px; opacity: 1;  transform: translateX(-50%) scale(1.02); }
-    }
-  </style><div id="w"><div class="bar"></div></div>`;
-  const w = shadow.getElementById("w");
-  let safety;
-  const start = (ms = 15000) => { w.className = "loading"; clearTimeout(safety); safety = setTimeout(done, ms); };
-  function done() {
-    clearTimeout(safety);
-    if (w.className !== "loading") return;
-    w.className = "loading done";
-    setTimeout(() => { if (w.className === "loading done") w.className = ""; }, 350);
-  }
-  (document.documentElement || document).appendChild(barHost);
-  if (document.readyState !== "complete") { start(); window.addEventListener("load", done, { once: true }); }
-  if (window.navigation) {
-    navigation.addEventListener("navigate", (e) => { if (!e.hashChange && !e.downloadRequest) start(); });
-    navigation.addEventListener("navigatesuccess", done);
-    navigation.addEventListener("navigateerror", done);
-  }
-  // browser-started navigations (Surfingkeys o/t, address bar, bookmarks) never reach the Navigation API;
-  // beforeunload fires for every one, before the request goes out. 8s: a download never leaves the page
-  window.addEventListener("beforeunload", () => start(8000));
-  // back/forward cache restores the old page as it was: clear the pill
-  window.addEventListener("pageshow", (e) => e.persisted && done());
-}
 
 // --- Settings ---------------------------------------------------------------
 settings.smoothScroll = false;       // its JS animation stutters on busy pages; instant jumps instead
@@ -179,11 +86,6 @@ if (location.href.startsWith(NEWTAB)) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderTabs);
   else renderTabs();
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && renderTabs());
-  // opened by t/O (#t): the URL bar right away, loading in this tab
-  if (location.hash === "#t") {
-    history.replaceState(null, "", location.pathname);
-    api.Front.openOmnibar({ type: "URLs", tabbed: false });
-  }
 }
 
 api.mapkey("d", "#3Close tab (never the last one)", closeTabSafe);
@@ -196,45 +98,21 @@ api.mapkey("gb", "#3Search open tabs", () => api.Front.openOmnibar({ type: "Tabs
 // --- History and opening ------------------------------------------------------------
 api.map("H", "S");      // back
 api.map("L", "D");      // forward
-// block page: history is [previous page, blocked site, block page], so a plain back lands on the
-// blocked site and bounces here again; skip two, or close the tab if the blocked site came first
-api.mapkey("H", "#4Go back past the blocked site", () => {
-  if (history.length > 2) history.go(-2);
-  else closeTabSafe();
-}, { domain: new RegExp("^" + BLOCK_PAGE.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")) });
-api.map("o", "go");     // open URL in this tab
-// --- New tabs never sit empty: a fresh tab has no page (so no pill) until the server answers. They open our
-// newtab.html first, which loads from disk at once, shows the pill and replaces itself (?go=, no history entry)
-const viaLoader = (url, active = true) => /^https?:/.test(url)
-  ? api.RUNTIME("openLink", { tab: { tabbed: true, active }, url: `${NEWTAB}?go=${encodeURIComponent(url)}` })
-  : api.RUNTIME("openLink", { tab: { tabbed: true, active }, url });
-// t/O: a new New Tab page whose URL bar opens by itself (#t) and loads in that tab
-const newTabBar = () => api.RUNTIME("openLink", { tab: { tabbed: true }, url: `${NEWTAB}#t` });
-api.mapkey("t", "#8Open URL in a new tab", newTabBar);
-api.mapkey("O", "#8Open URL in a new tab", newTabBar);
-// links that would open a new tab: target=_blank, cmd+click and middle-click (those two in the background).
-// Bubble phase on window, after the site's own handlers: skipped when the site already handled the click
-const catchNewTabLink = (e) => {
-  if (e.defaultPrevented || e.shiftKey || e.altKey || e.ctrlKey) return;
-  const a = e.composedPath().find((n) => n.tagName === "A" && n.href);
-  if (!a || a.hasAttribute("download") || !/^https?:/.test(a.href)) return;
-  const middle = e.type === "auxclick" && e.button === 1;
-  const plain = e.type === "click" && e.button === 0;
-  if (!middle && !(plain && (e.metaKey || a.target === "_blank"))) return;
-  e.preventDefault();
-  viaLoader(a.href, !(middle || e.metaKey));
-};
-window.addEventListener("click", catchNewTabLink);
-window.addEventListener("auxclick", catchNewTabLink);
+// the URL bar opens over this page; Enter decides where: t/O a new tab, o this tab. Empty Enter searches the
+// default engine ("nt" below) with nothing, which is the new tab page: t/O open a new tab, o turns this one into it
+const urlBar = (tabbed) => () => api.Front.openOmnibar({ type: "URLs", tabbed });
+api.mapkey("t", "#8Open URL in a new tab", urlBar(true));
+api.mapkey("O", "#8Open URL in a new tab", urlBar(true));
+api.mapkey("o", "#8Open URL in this tab", urlBar(false));
 // new tab page: t/O replace it instead of opening a second tab, so the loading pill shows (beforeunload)
 const onNewtab = { domain: /helium\/newtab\.html/ };
-api.mapkey("t", "#8Open URL here (new tab page)", () => api.Front.openOmnibar({ type: "URLs", tabbed: false }), onNewtab);
-api.mapkey("O", "#8Open URL here (new tab page)", () => api.Front.openOmnibar({ type: "URLs", tabbed: false }), onNewtab);
+api.mapkey("t", "#8Open URL here (new tab page)", urlBar(false), onNewtab);
+api.mapkey("O", "#8Open URL here (new tab page)", urlBar(false), onNewtab);
 // Enter with nothing typed or picked searches the default engine with "", so make that engine the new tab page:
 // empty -> newtab.html, typed words -> newtab.html?q=... which forwards to Google
 api.addSearchAlias("nt", "new tab", `${NEWTAB}?q=`, "s");
 settings.defaultSearchEngine = "nt";
-api.mapkey("F", "#1Open a link in a new tab", () => api.Hints.create("a[href]", (a) => viaLoader(a.href)));
+api.map("F", "af");     // hint a link into a new active tab
 // r reloads from the page itself: the default r asks the background (reloadTab), which may first have to
 // wake up. R hard-reloads (only the background can skip the cache), replacing tab-right (J has that)
 api.mapkey("r", "#4Reload the page", () => location.reload());
@@ -373,12 +251,12 @@ async function toggleReader() {
   const article = box.querySelector("article"), bar = box.querySelector(".bar");
   article.style.setProperty("--size", `${+localStorage.getItem("skReaderSize") || 19}px`);
   const onScroll = () => { bar.style.width = `${(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * 100}%`; };
-  // every link (click, f hint, cmd/middle-click in the background) opens a new tab through the loader (pill at once)
+  // every link (click, f hint, cmd/middle-click in the background) opens a new tab; the extension adds the pill
   const openLink = (e) => {
     const link = e.target.closest && e.target.closest("a[href]");
     if (!link || !/^https?:/.test(link.href) || (e.type === "auxclick" && e.button !== 1)) return;
     e.preventDefault(); e.stopPropagation();
-    viaLoader(link.href, !(e.metaKey || e.type === "auxclick"));
+    api.RUNTIME("openLink", { tab: { tabbed: true, active: !(e.metaKey || e.type === "auxclick") }, url: link.href });
   };
   box.addEventListener("click", openLink, true);
   box.addEventListener("auxclick", openLink, true);

@@ -63,7 +63,7 @@ in {
     ".local/bin/rapp".source = link "scripts/rapp";
     ".local/bin/msg".source = link "scripts/msg";
     ".local/bin/fdev".source = link "scripts/fdev";
-    # squarecorners: Helium's bridge extension (tools/squarecorners/extension) reaches the daemon via native messaging
+    # squarecorners: whyyor-browser-utils (helium/extension, squarecorners/) reaches the daemon via native messaging
     "Library/Application Support/net.imput.helium/NativeMessagingHosts/dev.whyyor.squarecorners.json".text = builtins.toJSON {
       name = "dev.whyyor.squarecorners";
       description = "squarecorners edge colours";

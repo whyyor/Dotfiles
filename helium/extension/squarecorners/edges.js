@@ -60,19 +60,44 @@ const colorAt = (x, y, base, horizontal) => {
 
 const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
+// Exact colour boundaries: the K coarse samples (plus both ends), a binary search to the pixel wherever neighbours
+// differ, then one entry per CSS pixel. A colour change lands on its real pixel, instead of filling a whole
+// 1/K-long block (~18px on a 900px window: the notch where a dark header meets a light page). Pixel k is probed
+// at k itself: half-pixel probes get rounded into the neighbour by hit testing
+const exact = (len, at) => {
+  const last = Math.max(0, Math.floor(len) - 1);
+  const pos = [0, ...Array.from({ length: K }, (_, i) => Math.floor(((i + 0.5) / K) * len)), last];
+  const col = pos.map((k) => hex(at(k)));
+  const cuts = [[0, col[0]]];   // [first pixel, colour from there on]
+  for (let i = 1; i < pos.length; i++) {
+    if (col[i] === col[i - 1]) continue;
+    let lo = pos[i - 1], hi = pos[i];
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (hex(at(mid)) === col[i - 1]) lo = mid; else hi = mid;
+    }
+    cuts.push([hi, col[i]]);
+  }
+  const out = [];
+  for (let j = 0, k = 0; j <= last; j++) {
+    while (k + 1 < cuts.length && cuts[k + 1][0] <= j) k++;
+    out.push(cuts[k][1]);
+  }
+  return out;
+};
+
 let last = "";
 const report = () => {
   if (document.visibilityState !== "visible" || document.readyState === "loading") return;
   opacityCache = new Map();
   const base = canvasColor(), W = innerWidth, H = innerHeight;
-  const along = (f) => Array.from({ length: K }, (_, i) => hex(f((i + 0.5) / K)));
   const msg = {
     win: [screenX, screenY, outerWidth, outerHeight],
     view: [W, H, devicePixelRatio],
-    left: along((t) => colorAt(1, t * H, base, false)),
-    right: along((t) => colorAt(W - 2, t * H, base, false)),
-    bottom: along((t) => colorAt(t * W, H - 2, base, true)),
-    top: along((t) => colorAt(t * W, 1, base, true)),
+    left: exact(H, (y) => colorAt(1, y, base, false)),
+    right: exact(H, (y) => colorAt(W - 2, y, base, false)),
+    bottom: exact(W, (x) => colorAt(x, H - 2, base, true)),
+    top: exact(W, (x) => colorAt(x, 1, base, true)),
   };
   const json = JSON.stringify(msg);
   if (json === last) return;
@@ -87,9 +112,15 @@ const schedule = () => {
   setTimeout(() => requestAnimationFrame(() => { queued = false; report(); }), 100);
 };
 const fresh = () => { last = ""; schedule(); };
+// shown again (tab switch, window focus): report on the next frame, not after the 100ms batching meant for bursts
+// of page changes; until a report arrives squarecorners keeps painting the previous tab's colours
+const shown = () => {
+  last = "";
+  if (document.visibilityState === "visible") requestAnimationFrame(report);
+};
 
-document.addEventListener("visibilitychange", fresh);
-addEventListener("focus", fresh);
+document.addEventListener("visibilitychange", shown);
+addEventListener("focus", shown);
 addEventListener("scroll", schedule, { passive: true, capture: true });
 addEventListener("resize", schedule);
 addEventListener("load", schedule);

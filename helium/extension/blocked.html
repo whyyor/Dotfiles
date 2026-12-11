@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <title>Blocked</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center;
+      background: #0b0e13; color: #dedede;
+      font-family: -apple-system, 'Inter', sans-serif;
+    }
+    .card { border-left: 2px solid #fd6883; padding: 18px 28px; }
+    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 500; }
+    h1 span { color: #fd6883; }
+    p { margin: 0; color: #72696a; font-size: 13px; }
+    #url { margin: 0 0 10px; max-width: 60vw; font: 11px 'JetBrainsMono Nerd Font Mono', monospace;
+           color: #72696a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #bar { position: fixed; top: 18vh; left: 50%; transform: translateX(-50%); width: min(560px, 90vw);
+           background: #0b0e13; border: 1px solid #3a3540; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    #bar .in { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #3a3540; }
+    #bar b { color: #a8a9eb; font: 15px 'JetBrainsMono Nerd Font Mono', monospace; }
+    #bar input { all: unset; flex: 1; font: 14px 'JetBrainsMono Nerd Font Mono', monospace; color: #dedede; caret-color: #a8a9eb; }
+    #bar input::placeholder { color: #72696a; }
+    #hint { padding: 8px 16px; font: 11px 'JetBrainsMono Nerd Font Mono', monospace; color: #72696a; }
+    kbd { font-family: 'JetBrainsMono Nerd Font Mono', monospace; color: #85dacc; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1><span id="site">this site</span> is blocked</h1>
+    <div id="url"></div>
+    <p><kbd>o</kbd> <kbd>t</kbd> go somewhere · <kbd>b</kbd> back · <kbd>d</kbd> close</p>
+  </div>
+  <!-- the Surfingkeys omnibar look: unblocking takes a typed command -->
+  <div id="bar" hidden>
+    <div class="in"><b id="mark">:</b><input id="cmd" autocomplete="off" spellcheck="false" placeholder="command"></div>
+    <div id="hint"></div>
+  </div>
+  <script src="blocked.js"></script>
+  <!-- content scripts never run on extension pages, so squarecorners' edge reporter is loaded here directly -->
+  <script src="squarecorners/edges.js"></script>
+</body>
+</html>
