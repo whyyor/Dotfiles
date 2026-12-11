@@ -41,11 +41,9 @@
       "cloaky233/tap/siltop"
       "dungngminh/simutil/simutil"
       "whyyor/tap/tuimessenger"
-      "circumflex"
-      # shadows /usr/bin/trash; reads native ~/.Trash for macos-trash.yazi
+      "kaushalvivek/tap/hn"
       "walavave/tap/trash-cli"
       "melqtx/tap/tork"
-      # slims iOS sims (~4 GB -> ~1 GB); profile in simslim/wishtales.json
       "mobai-app/tap/simslim"
       "cameroncooke/axe/axe"
       "kopecmaciej/vi-mongo/vi-mongo"
@@ -66,6 +64,7 @@
       { name = "mobai-app/tap"; trusted = true; }
       { name = "cameroncooke/axe"; trusted = true; }
       { name = "kopecmaciej/vi-mongo"; trusted = true; }
+      { name = "kaushalvivek/tap"; trusted = true; }
     ];
     casks = [
       "claude-code@latest"

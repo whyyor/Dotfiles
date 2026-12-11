@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>New Tab</title>
+  <script>
+    // loader: new tabs open as ?go=<url> (surfingkeys.js), searches as ?q=; a fresh tab has no page while the
+    // server thinks, so this one shows the loading pill at once and replaces itself (no history entry)
+    (() => {
+      const s = location.search;
+      if (/^\?q=./.test(s)) return document.documentElement.classList.add("loader");
+      if (!s.startsWith("?go=")) return;
+      let url;
+      try { url = new URL(decodeURIComponent(s.slice(4))); } catch { return; }
+      if (!/^https?:$/.test(url.protocol)) return;  // never javascript:/file: from a crafted link
+      document.documentElement.classList.add("loader");
+      document.title = url.hostname.replace(/^www\./, "");
+      location.replace(url.href);
+    })();
+  </script>
   <!-- monokai-whyyor, same design as the Surfingkeys UI (~/Configration/helium/surfingkeys.js) -->
   <style>
     :root {
@@ -109,6 +124,21 @@
     }
 
     kbd { font-family: var(--mono); color: var(--cyan); }
+
+    /* loader: only the pill, the same one surfingkeys.js draws (CSS only, so it's there before any extension) */
+    html.loader { background: var(--bg); }
+    html.loader body { display: none; }
+    html.loader::after {
+      content: ""; position: fixed; top: 8px; left: 50%; width: 20px; height: 4px;
+      transform: translateX(-50%); background: #dedede; border-radius: 999px;
+      box-shadow: 0 0 8px rgba(222, 222, 222, 0.35);
+      animation: loader-pulse 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+    }
+    @keyframes loader-pulse {
+      0%   { width: 20px;  opacity: .3; transform: translateX(-50%) scale(.9); }
+      50%  { opacity: .7; transform: translateX(-50%) scale(.95); }
+      100% { width: 120px; opacity: 1;  transform: translateX(-50%) scale(1.02); }
+    }
   </style>
 </head>
 <body>

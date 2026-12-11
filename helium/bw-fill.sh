@@ -25,8 +25,12 @@ log() { print -r -- "$(date +%T) [$MODE] $*" >>"$LOG"; }
 log "start"
 
 # terminal-notifier shows up in Notification settings; osascript notifications from Karabiner's helper don't
+# Bitwarden.app (scripts/bw-notifier.sh) is terminal-notifier with the Bitwarden icon; in the background so a
+# pending permission prompt never holds up a fill
+BW_NOTIFIER=$HOME/.local/share/bw-fill/Bitwarden.app/Contents/MacOS/terminal-notifier
 notify() {
-  if command -v terminal-notifier >/dev/null; then terminal-notifier -title Bitwarden -message "$1" -group bw-fill >/dev/null 2>&1
+  if [[ -x $BW_NOTIFIER ]]; then "$BW_NOTIFIER" -title Bitwarden -message "$1" -group bw-fill >/dev/null 2>&1 &!
+  elif command -v terminal-notifier >/dev/null; then terminal-notifier -title Bitwarden -message "$1" -group bw-fill >/dev/null 2>&1 &!
   else osascript -e "display notification \"${1//\"/}\" with title \"Bitwarden\"" >/dev/null 2>&1; fi
 }
 fail() { log "fail: $1"; notify "$1"; exit 1; }
@@ -153,7 +157,7 @@ save_login() {
   BW_NAME=$("$P" -i -p "Name" -v "${site:-$APP}") || exit 0
   [[ -n $BW_NAME ]] || exit 0
   BW_USER=$("$P" -i -p "Username" -v "$suggest_user") || exit 0
-  BW_NEWPASS=$("$P" -s -p "Password · ⌘R random · empty = random") || exit 0
+  BW_NEWPASS=$("$P" -s -p "Password · ⌘V paste · ⌘R random") || exit 0
   [[ -n $BW_NEWPASS ]] || BW_NEWPASS=$(rbw generate 24)
   bw_unlock
   jq -n '{type: 1, name: env.BW_NAME, notes: null, favorite: false, folderId: null, organizationId: null,
@@ -170,7 +174,7 @@ change_password() {
   local id=$1 name
   name=$(rbw get --raw "$id" 2>/dev/null | jq -r '.name')
   export BW_NEWPASS
-  BW_NEWPASS=$("$HOME/.local/bin/pick" -s -p "New password for $name · ⌘R random") || exit 0
+  BW_NEWPASS=$("$HOME/.local/bin/pick" -s -p "New password for $name · ⌘V paste · ⌘R random") || exit 0
   [[ -n $BW_NEWPASS ]] || BW_NEWPASS=$(rbw generate 24)
   bw_unlock
   bw get item "$id" 2>"$LOG.err" | jq '.login.password = env.BW_NEWPASS' \

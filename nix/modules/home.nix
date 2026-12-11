@@ -95,6 +95,12 @@ in {
       fi
     '';
 
+    # Bitwarden.app: terminal-notifier with the Bitwarden icon for bw-fill.sh notifications (rebuilt when either changes)
+    bwNotifier = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run /bin/zsh "${dotfiles}/scripts/bw-notifier.sh" \
+        "${pkgs.terminal-notifier}/Applications/terminal-notifier.app" "${dotfiles}/icons/bitwarden.png"
+    '';
+
     # noodle rewrites its config at runtime, so seed once instead of linking
     noodleConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -f "$HOME/.config/noodle/config.yml" ]; then

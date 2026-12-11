@@ -20,6 +20,8 @@ let pink = NSColor(srgbRed: 0xfd / 255, green: 0x68 / 255, blue: 0x83 / 255, alp
 // only text fields: in copy mode the focus is a whole web page, and Chromium can stall on AX calls for it.
 // 0.3s cap on every AX call, so a slow app never keeps the picker from drawing or exiting
 var previousFocus: AXUIElement?
+// the app we opened over: switching away hides the picker, coming back to it shows it again
+let originPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
 if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.3)
@@ -213,9 +215,36 @@ final class Controller: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     }
 
     // clicking elsewhere cancels, but only once the panel has had focus (opening can briefly report a resign)
-    var hadKey = false
+    var hadKey = false, away = false
     func windowDidBecomeKey(_ n: Notification) { hadKey = true }
-    func windowDidResignKey(_ n: Notification) { if hadKey && !finishing { finish(1) } }
+    // another app activating hides it until you come back (goAway, from the workspace observer); losing focus
+    // with no app switch within 0.5s is a click elsewhere in the same app: cancel, like Spotlight
+    func windowDidResignKey(_ n: Notification) {
+        guard hadKey && !finishing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+            guard !finishing, !away, !panel.isKeyWindow else { return }
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == originPID { finish(1) } else { goAway() }
+        }
+    }
+    func goAway() {
+        guard !finishing, !away else { return }
+        away = true
+        panel.orderOut(nil)
+        let left = Date()
+        // forgotten for 10 minutes: cancel quietly, without pulling focus back into that app
+        DispatchQueue.main.asyncAfter(deadline: .now() + 600) { [self] in
+            if away && Date().timeIntervalSince(left) >= 599 { previousFocus = nil; finish(1) }
+        }
+    }
+    func comeBack() {
+        guard away else { return }
+        away = false
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        panel.makeFirstResponder(field)
+        // caret at the end, not a select-all that the next key would replace
+        field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.count, length: 0)
+    }
 }
 
 let app = NSApplication.shared
@@ -234,6 +263,24 @@ NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
         default: break
         }
     }
+    // no Edit menu in a background panel, so ⌘V/⌘X/⌘C/⌘A/⌘Z never reach the field by themselves
+    // (in a list, ⌘C was taken above: copy the password)
+    if e.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+       let editor = controller.field.currentEditor() as? NSTextView {
+        switch e.charactersIgnoringModifiers {
+        case "v":
+            // a password copied from a terminal or a note often carries a trailing newline
+            let text = (NSPasteboard.general.string(forType: .string) ?? "").trimmingCharacters(in: .newlines)
+            editor.insertText(text, replacementRange: editor.selectedRange())
+            if secret { controller.count.stringValue = "pasted \(text.count) · enter ok" }
+            return nil
+        case "x": editor.cut(nil); return nil
+        case "c": editor.copy(nil); return nil
+        case "a": editor.selectAll(nil); return nil
+        case "z": editor.undoManager?.undo(); return nil
+        default: break
+        }
+    }
     // ⌘R in a hidden prompt: a random password (masked, so the hint says it's there)
     if secret && e.modifierFlags.contains(.command) && e.charactersIgnoringModifiers == "r" {
         controller.field.stringValue = randomPassword()
@@ -249,6 +296,11 @@ NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
     case "p", "k": controller.move(-1, visible); return nil
     default: return e
     }
+}
+NSWorkspace.shared.notificationCenter.addObserver(
+    forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
+    let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+    if app?.processIdentifier == originPID { controller.comeBack() } else { controller.goAway() }
 }
 controller.panel.orderFrontRegardless()
 controller.panel.makeKey()

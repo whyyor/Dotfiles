@@ -101,7 +101,7 @@ if (window === top) {
   </style><div id="w"><div class="bar"></div></div>`;
   const w = shadow.getElementById("w");
   let safety;
-  const start = () => { w.className = "loading"; clearTimeout(safety); safety = setTimeout(done, 15000); };
+  const start = (ms = 15000) => { w.className = "loading"; clearTimeout(safety); safety = setTimeout(done, ms); };
   function done() {
     clearTimeout(safety);
     if (w.className !== "loading") return;
@@ -115,6 +115,11 @@ if (window === top) {
     navigation.addEventListener("navigatesuccess", done);
     navigation.addEventListener("navigateerror", done);
   }
+  // browser-started navigations (Surfingkeys o/t, address bar, bookmarks) never reach the Navigation API;
+  // beforeunload fires for every one, before the request goes out. 8s: a download never leaves the page
+  window.addEventListener("beforeunload", () => start(8000));
+  // back/forward cache restores the old page as it was: clear the pill
+  window.addEventListener("pageshow", (e) => e.persisted && done());
 }
 
 // --- Settings ---------------------------------------------------------------
@@ -127,6 +132,15 @@ api.Hints.setCharacters("asdfghjkl"); // home row, same as Vimma
 // --- Scrolling (keep half-page on ctrl-d/u before d/u are taken) --------------
 api.map("<Ctrl-d>", "d");
 api.map("<Ctrl-u>", "e");
+// in reader mode (gr, below) the window scrolls; Surfingkeys' own target may be a page element hidden by then
+const readerScroll = (type, fn) => () => (typeof reader !== "undefined" && reader) ? fn() : api.Normal.scroll(type);
+const winBy = (top) => () => window.scrollBy({ top, behavior: "instant" });
+api.mapkey("j", "#2Scroll down", readerScroll("down", winBy(70)));
+api.mapkey("k", "#2Scroll up", readerScroll("up", winBy(-70)));
+api.mapkey("<Ctrl-d>", "#2Scroll half page down", readerScroll("pageDown", () => winBy(innerHeight / 2)()));
+api.mapkey("<Ctrl-u>", "#2Scroll half page up", readerScroll("pageUp", () => winBy(-innerHeight / 2)()));
+api.mapkey("gg", "#2Scroll to the top", readerScroll("top", () => scrollTo(0, 0)));
+api.mapkey("G", "#2Scroll to the bottom", readerScroll("bottom", () => scrollTo(0, document.documentElement.scrollHeight)));
 
 // --- Tabs (Vimma keys) ----------------------------------------------------------
 // d: close tab; the last tab becomes a new tab, and the last new tab stays.
@@ -165,6 +179,11 @@ if (location.href.startsWith(NEWTAB)) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderTabs);
   else renderTabs();
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && renderTabs());
+  // opened by t/O (#t): the URL bar right away, loading in this tab
+  if (location.hash === "#t") {
+    history.replaceState(null, "", location.pathname);
+    api.Front.openOmnibar({ type: "URLs", tabbed: false });
+  }
 }
 
 api.mapkey("d", "#3Close tab (never the last one)", closeTabSafe);
@@ -184,12 +203,38 @@ api.mapkey("H", "#4Go back past the blocked site", () => {
   else closeTabSafe();
 }, { domain: new RegExp("^" + BLOCK_PAGE.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")) });
 api.map("o", "go");     // open URL in this tab
-api.map("O", "t");      // open URL in a new tab (t too: Surfingkeys' default command bar)
+// --- New tabs never sit empty: a fresh tab has no page (so no pill) until the server answers. They open our
+// newtab.html first, which loads from disk at once, shows the pill and replaces itself (?go=, no history entry)
+const viaLoader = (url, active = true) => /^https?:/.test(url)
+  ? api.RUNTIME("openLink", { tab: { tabbed: true, active }, url: `${NEWTAB}?go=${encodeURIComponent(url)}` })
+  : api.RUNTIME("openLink", { tab: { tabbed: true, active }, url });
+// t/O: a new New Tab page whose URL bar opens by itself (#t) and loads in that tab
+const newTabBar = () => api.RUNTIME("openLink", { tab: { tabbed: true }, url: `${NEWTAB}#t` });
+api.mapkey("t", "#8Open URL in a new tab", newTabBar);
+api.mapkey("O", "#8Open URL in a new tab", newTabBar);
+// links that would open a new tab: target=_blank, cmd+click and middle-click (those two in the background).
+// Bubble phase on window, after the site's own handlers: skipped when the site already handled the click
+const catchNewTabLink = (e) => {
+  if (e.defaultPrevented || e.shiftKey || e.altKey || e.ctrlKey) return;
+  const a = e.composedPath().find((n) => n.tagName === "A" && n.href);
+  if (!a || a.hasAttribute("download") || !/^https?:/.test(a.href)) return;
+  const middle = e.type === "auxclick" && e.button === 1;
+  const plain = e.type === "click" && e.button === 0;
+  if (!middle && !(plain && (e.metaKey || a.target === "_blank"))) return;
+  e.preventDefault();
+  viaLoader(a.href, !(middle || e.metaKey));
+};
+window.addEventListener("click", catchNewTabLink);
+window.addEventListener("auxclick", catchNewTabLink);
+// new tab page: t/O replace it instead of opening a second tab, so the loading pill shows (beforeunload)
+const onNewtab = { domain: /helium\/newtab\.html/ };
+api.mapkey("t", "#8Open URL here (new tab page)", () => api.Front.openOmnibar({ type: "URLs", tabbed: false }), onNewtab);
+api.mapkey("O", "#8Open URL here (new tab page)", () => api.Front.openOmnibar({ type: "URLs", tabbed: false }), onNewtab);
 // Enter with nothing typed or picked searches the default engine with "", so make that engine the new tab page:
 // empty -> newtab.html, typed words -> newtab.html?q=... which forwards to Google
 api.addSearchAlias("nt", "new tab", `${NEWTAB}?q=`, "s");
 settings.defaultSearchEngine = "nt";
-api.map("F", "af");     // hint a link into a new active tab
+api.mapkey("F", "#1Open a link in a new tab", () => api.Hints.create("a[href]", (a) => viaLoader(a.href)));
 // r reloads from the page itself: the default r asks the background (reloadTab), which may first have to
 // wake up. R hard-reloads (only the background can skip the cache), replacing tab-right (J has that)
 api.mapkey("r", "#4Reload the page", () => location.reload());
@@ -228,6 +273,134 @@ api.mapkey("m", "#3Toggle mute (Instagram)", () => {
   const video = [...document.querySelectorAll("video")].sort((a, b) => onScreen(a) - onScreen(b))[0];
   if (video) video.muted = !video.muted;   // fallback when Instagram renames the icon
 }, ig);
+
+// --- Reader: gr / :reader shows the page's article in monokai (Mozilla Readability, the engine of Firefox's
+// Reader View, vendored in helium/vendor). Loaded on first use through Surfingkeys' background request, which
+// reads file:// like it reads this config; this world allows eval (userScripts csp).
+// Plain DOM (no shadow root) with the page's stylesheets off, so Surfingkeys stays on: f/F hints, v visual, / find
+const READABILITY = "file:///Users/whyyor/Configration/helium/vendor/Readability.js";
+const MONO = "'JetBrains Mono', 'JetBrainsMono Nerd Font Mono', ui-monospace, monospace";
+const R_ = "#sk-reader";
+const READER_CSS = `
+  html, body { background: #0b0e13 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important;
+    height: auto !important; min-height: 0 !important; transform: none !important; }
+  html { overflow-y: auto !important; }
+  ${R_} .bar { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: #fd6883; z-index: 2147483646; }
+  ${R_} article { max-width: 68ch; margin: 0 auto; padding: 72px 28px 120px; color: #dedede; -webkit-font-smoothing: antialiased;
+    font: 400 var(--size, 19px)/1.75 Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+  ${R_} header { border-bottom: 1px solid #3a3540; padding-bottom: 28px; margin-bottom: 36px; }
+  ${R_} .meta { font: 12px ${MONO}; color: #72696a; }
+  ${R_} .meta b { color: #fd6883; font-weight: 400; }
+  ${R_} header h1 { font: 700 2.1em/1.15 Inter, -apple-system, sans-serif; color: #dedede; letter-spacing: -.02em; margin: .45em 0 .3em; }
+  ${R_} .by { color: #9a9192; font-size: .85em; }
+  ${R_} .content :is(h1, h2, h3, h4, h5, h6) { color: #dedede; line-height: 1.3; margin: 1.8em 0 .6em; font-weight: 700; }
+  ${R_} .content h1 { font-size: 1.6em; } ${R_} .content h2 { font-size: 1.4em; } ${R_} .content h3 { font-size: 1.2em; }
+  ${R_} .content h4 { font-size: 1.05em; }
+  ${R_} p { margin: 0 0 1.15em; }
+  ${R_} a { color: #85dacc; text-decoration: underline; text-decoration-color: #3a3540; text-underline-offset: 3px; }
+  ${R_} a:hover { text-decoration-color: #85dacc; }
+  ${R_} .content :is(h1, h2, h3, h4, h5) a { color: inherit; text-decoration: none; }
+  ${R_} :is(strong, b) { color: #fff1f3; }
+  ${R_} blockquote { margin: 1.4em 0; padding: .2em 0 .2em 1.2em; border-left: 2px solid #fd6883; color: #9a9192; }
+  ${R_} code { font: .85em ${MONO}; background: #1c1a22; border: 1px solid #3a3540; padding: .1em .35em; color: #f9cc6c; }
+  ${R_} pre { background: #12141a; border: 1px solid #3a3540; padding: 16px 18px; overflow: auto; font: 14px/1.6 ${MONO};
+    margin: 0 0 1.3em; white-space: pre; }
+  ${R_} pre code { background: none; border: 0; padding: 0; color: #dedede; font-size: inherit; }
+  ${R_} :is(img, video, svg, iframe) { max-width: 100%; height: auto; }
+  ${R_} figure { margin: 1.6em 0; } ${R_} figcaption { font-size: .8em; color: #72696a; margin-top: .5em; }
+  ${R_} :is(ul, ol) { padding-left: 1.3em; margin: 0 0 1.15em; } ${R_} li { margin: .3em 0; } ${R_} li::marker { color: #fd6883; }
+  ${R_} hr { border: 0; border-top: 1px solid #3a3540; margin: 2.4em 0; }
+  ${R_} table { border-collapse: collapse; width: 100%; font-size: .85em; margin: 0 0 1.3em; display: block; overflow: auto; }
+  ${R_} :is(td, th) { border: 1px solid #3a3540; padding: 6px 10px; text-align: left; }
+  ${R_} th { background: #1c1a22; color: #fff1f3; }
+  ${R_} ::selection { background: #3a3540; color: #fff1f3; }
+  ${R_} footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid #3a3540; font: 12px ${MONO}; color: #72696a; }
+  ${R_} kbd { font: 11px ${MONO}; color: #85dacc; border: 1px solid #3a3540; padding: 1px 5px; background: #1c1a22; }`;
+let ReadabilityClass, reader;
+const loadReadability = () => ReadabilityClass ? Promise.resolve(ReadabilityClass) : new Promise((ok, no) =>
+  api.RUNTIME("request", { url: READABILITY }, (r) => {
+    if (!r || !r.text) return no(new Error((r && r.error) || "Readability.js not found"));
+    try { ok(ReadabilityClass = new Function(`${r.text}\n;return Readability;`)()); } catch (e) { no(e); }
+  }));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// the article is the page's own markup; drop scripts, inline handlers and javascript: links. No target=_blank:
+// Surfingkeys' f opens those straight into an empty tab; the reader's click handler uses the loader instead
+function cleanArticle(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  t.content.querySelectorAll("script, style, link, noscript, form, button, input").forEach((n) => n.remove());
+  t.content.querySelectorAll("*").forEach((el) => [...el.attributes].forEach((a) => {
+    if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value) || a.name === "style") el.removeAttribute(a.name);
+  }));
+  t.content.querySelectorAll("a[href]").forEach((a) => a.removeAttribute("target"));
+  return t.innerHTML;
+}
+function closeReader() {
+  if (!reader) return;
+  const r = reader; reader = null;
+  r.box.remove(); r.css.remove();
+  r.sheets.forEach((sh) => { sh.disabled = false; });
+  document.adoptedStyleSheets = r.adopted;
+  r.hidden.forEach(([el, v, prio]) => el.style.setProperty("display", v, prio));
+  removeEventListener("scroll", r.onScroll);
+  scrollTo(0, r.scrollBack);
+}
+async function toggleReader() {
+  if (reader) return closeReader();
+  let R;
+  try { R = await loadReadability(); } catch (e) { return api.Front.showBanner(`Reader: ${e.message}`); }
+  const a = new R(document.cloneNode(true), { charThreshold: 300 }).parse();
+  if (!a || !a.content) return api.Front.showBanner("Reader: no article on this page");
+  const words = (a.textContent || "").trim().split(/\s+/).length;
+  const site = a.siteName || location.hostname.replace(/^www\./, "");
+  // the page: its stylesheets off, its elements hidden (only these: Surfingkeys' own UI added later stays)
+  const sheets = [...document.styleSheets].filter((sh) => !sh.disabled);
+  sheets.forEach((sh) => { sh.disabled = true; });
+  const adopted = document.adoptedStyleSheets;
+  document.adoptedStyleSheets = [];
+  const hidden = [...document.body.children].map((el) => {
+    const keep = [el, el.style.getPropertyValue("display"), el.style.getPropertyPriority("display")];
+    el.style.setProperty("display", "none", "important");
+    return keep;
+  });
+  const css = Object.assign(document.createElement("style"), { textContent: READER_CSS });
+  const box = Object.assign(document.createElement("div"), { id: "sk-reader" });
+  box.innerHTML = `<div class="bar"></div><article>
+    <header><div class="meta"><b>reader</b> · ${esc(site)} · ${Math.max(1, Math.round(words / 230))} min</div>
+      <h1>${esc(a.title || document.title)}</h1>${a.byline ? `<div class="by">${esc(a.byline)}</div>` : ""}</header>
+    <div class="content">${cleanArticle(a.content)}</div>
+    <footer><kbd>f</kbd> links (new tab) · <kbd>v</kbd> visual · <kbd>=</kbd> <kbd>-</kbd> text size · <kbd>gr</kbd> <kbd>q</kbd> back to the page</footer></article>`;
+  const article = box.querySelector("article"), bar = box.querySelector(".bar");
+  article.style.setProperty("--size", `${+localStorage.getItem("skReaderSize") || 19}px`);
+  const onScroll = () => { bar.style.width = `${(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * 100}%`; };
+  // every link (click, f hint, cmd/middle-click in the background) opens a new tab through the loader (pill at once)
+  const openLink = (e) => {
+    const link = e.target.closest && e.target.closest("a[href]");
+    if (!link || !/^https?:/.test(link.href) || (e.type === "auxclick" && e.button !== 1)) return;
+    e.preventDefault(); e.stopPropagation();
+    viaLoader(link.href, !(e.metaKey || e.type === "auxclick"));
+  };
+  box.addEventListener("click", openLink, true);
+  box.addEventListener("auxclick", openLink, true);
+  reader = { box, css, sheets, adopted, hidden, article, onScroll, scrollBack: scrollY };
+  (document.head || document.documentElement).appendChild(css);
+  document.body.appendChild(box);
+  addEventListener("scroll", onScroll, { passive: true });
+  scrollTo(0, 0);
+}
+const readerSize = (d) => () => {
+  if (!reader) return;
+  const size = Math.min(28, Math.max(14, (+localStorage.getItem("skReaderSize") || 19) + d));
+  localStorage.setItem("skReaderSize", size);
+  reader.article.style.setProperty("--size", `${size}px`);
+};
+api.mapkey("gr", "#4Reader mode (toggle)", toggleReader);
+api.addCommand("reader", "Reader mode (toggle)", toggleReader);
+api.mapkey("=", "#4Reader: larger text", readerSize(1));
+api.mapkey("-", "#4Reader: smaller text", readerSize(-1));
+// q leaves the reader; elsewhere it stays Surfingkeys' "click an image or button"
+api.mapkey("q", "#1Leave reader / click an image or button", () => reader ? closeReader()
+  : api.Hints.create("img, button, [role=button], input[type=submit]", api.Hints.dispatchMouseClick));
 
 // --- Theme: monokai-whyyor, same palette as Rex and Vimma -----------------------------
 api.Hints.style("border: 1px solid #fd6883; border-radius: 0; color: #0b0e13; background: #fd6883; font-family: 'JetBrainsMono Nerd Font Mono', monospace; font-size: 11px;");
