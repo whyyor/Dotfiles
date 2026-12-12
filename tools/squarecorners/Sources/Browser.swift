@@ -25,14 +25,17 @@ enum NativeHost {
     static func run() -> Never {
         let input = FileHandle.standardInput
         let center = DistributedNotificationCenter.default()
+        // a loop that never returns to a run loop never drains autoreleased reads: each ~36KB report stayed forever
         while true {
-            let head = input.readData(ofLength: 4)
-            guard head.count == 4 else { exit(0) }
-            let len = Int(head.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) })
-            let body = input.readData(ofLength: len)
-            guard body.count == len, let json = String(data: body, encoding: .utf8) else { exit(0) }
-            center.postNotificationName(Config.browserNotification, object: json, userInfo: nil,
-                                        deliverImmediately: true)
+            autoreleasepool {
+                let head = input.readData(ofLength: 4)
+                guard head.count == 4 else { exit(0) }
+                let len = Int(head.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) })
+                let body = input.readData(ofLength: len)
+                guard body.count == len, let json = String(data: body, encoding: .utf8) else { exit(0) }
+                center.postNotificationName(Config.browserNotification, object: json, userInfo: nil,
+                                            deliverImmediately: true)
+            }
         }
     }
 }
