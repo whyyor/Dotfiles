@@ -21,6 +21,21 @@ api.addCommand("block", "Block a site (default: this one)", siteCmd("block"));
 api.addCommand("unblock", "Unblock a site (default: this one)", siteCmd("unblock"));
 api.addCommand("unblockonce", "Allow a blocked site for this visit only", siteCmd("unblockonce"));
 api.addCommand("blocklist", "Show blocked sites", async () => api.Front.showBanner((await utils({ type: "blocklist" })).text));
+
+// --- Surfingkeys off for a site (its keys only; other extensions keep working) -----------------------------
+// :disablevim  Surfingkeys' own saved blocklist, the same as Alt-s (it accepts a scripted Alt-s); Alt-s turns it back on
+api.addCommand("disablevim", "Turn Surfingkeys off for this site (Alt-s turns it back on)", () => {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "s", code: "KeyS", altKey: true, bubbles: true }));
+});
+// :disablevimonce  off for this site in this tab only, until the tab closes: remembered in the tab's sessionStorage
+const VIM_OFF = "whyyor:vimoff";
+if (sessionStorage.getItem(VIM_OFF) === location.origin) {
+  settings.blocklistPattern = new RegExp("^" + location.origin.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "(?=[/?#]|$)");
+}
+api.addCommand("disablevimonce", "Turn Surfingkeys off for this site in this tab only (reloads the page)", () => {
+  sessionStorage.setItem(VIM_OFF, location.origin);
+  location.reload();
+});
 // one time: hand the overrides Surfingkeys used to keep (localData) to the extension
 api.RUNTIME("localData", { data: ["blockAdd", "blockAllow", "blockMigrated"] }, ({ data }) => {
   if (data.blockMigrated || (!(data.blockAdd || []).length && !(data.blockAllow || []).length)) return;

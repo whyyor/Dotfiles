@@ -107,6 +107,17 @@ in {
         "${pkgs.terminal-notifier}/Applications/terminal-notifier.app" "${dotfiles}/icons/bitwarden.png"
     '';
 
+    # wsring: hides the corner flash on the switch to workspace 1 or 2 (services.nix starts it)
+    wsring = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      src="${dotfiles}/scripts/wsring.swift"
+      bin="$HOME/.local/bin/wsring"
+      if [ -f "$src" ] && [ -x /usr/bin/swiftc ] && [ "$src" -nt "$bin" -o ! -e "$bin" ]; then
+        run mkdir -p "$HOME/.local/bin"
+        run /usr/bin/swiftc -O "$src" -o "$bin"
+        run /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.wsring" || true
+      fi
+    '';
+
     # noodle rewrites its config at runtime, so seed once instead of linking
     noodleConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -f "$HOME/.config/noodle/config.yml" ]; then

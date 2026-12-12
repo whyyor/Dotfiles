@@ -1,0 +1,3 @@
+/* No scrollbars: macOS fades them in over the page's right edge while scrolling, next to squarecorners' corners */
+* { scrollbar-width: none !important; }
+::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }

@@ -35,10 +35,21 @@
       ],
       "js": [
         "pill.js",
-        "bridge.js"
+        "bridge.js",
+        "scrollbar.js"
       ],
       "run_at": "document_start",
       "all_frames": false
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "css": [
+        "noscrollbar.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
   "web_accessible_resources": [

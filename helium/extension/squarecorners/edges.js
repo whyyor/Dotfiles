@@ -38,13 +38,36 @@ const effectiveOpacity = (el) => {
 // Loading bars and hairlines hug an edge; skip anything thinner than this across the sampled edge
 const THIN = 8;
 
+// Background images aren't readable: a gradient gives its stop nearest the point, anything else (url, image-set)
+// counts as the theme's dark, since dark banners are the common case and light-grey corners on them stood out
+const IMAGE = [11, 14, 19, 1];
+const COLOR = /(?:rgba?|hsla?|color|oklch|oklab|lab|lch)\([^()]*\)/g;
+const imageColor = (s, r, y) => {
+  const img = s.backgroundImage;
+  if (!img || img === "none") return null;
+  if (!img.includes("gradient(")) return [...IMAGE];
+  const stops = img.match(COLOR);
+  if (!stops) return [...IMAGE];
+  const t = r.height > 0 ? Math.min(Math.max((y - r.top) / r.height, 0), 1) : 0;
+  const c = toRGBA(stops[Math.round(t * (stops.length - 1))]);
+  c[3] = 1;   // a see-through gradient still covers the page behind it in practice
+  return c;
+};
+
 // Paint-ordered stack at the point, composited until an opaque background is reached
 const colorAt = (x, y, base, horizontal) => {
   const layers = [];
   for (const el of document.elementsFromPoint(x, y)) {
     const r = el.getBoundingClientRect();
     if ((horizontal ? r.height : r.width) < THIN) continue;
-    const c = toRGBA(getComputedStyle(el).backgroundColor);
+    const s = getComputedStyle(el);
+    const img = imageColor(s, r, y);   // painted above the element's own background colour
+    if (img) {
+      img[3] *= effectiveOpacity(el);
+      layers.push(img);
+      if (img[3] > 0.99) break;
+    }
+    const c = toRGBA(s.backgroundColor);
     c[3] *= effectiveOpacity(el);
     if (c[3] === 0) continue;
     layers.push(c);
@@ -95,8 +118,9 @@ const report = () => {
     win: [screenX, screenY, outerWidth, outerHeight],
     view: [W, H, devicePixelRatio],
     left: exact(H, (y) => colorAt(1, y, base, false)),
-    right: exact(H, (y) => colorAt(W - 2, y, base, false)),
-    bottom: exact(W, (x) => colorAt(x, H - 2, base, true)),
+    // a visible scrollbar fills the right (or bottom) edge: sample the page beside it, not the scrollbar
+    right: exact(H, (y) => colorAt(Math.min(W, document.documentElement.clientWidth || W) - 2, y, base, false)),
+    bottom: exact(W, (x) => colorAt(x, Math.min(H, document.documentElement.clientHeight || H) - 2, base, true)),
     top: exact(W, (x) => colorAt(x, 1, base, true)),
   };
   const json = JSON.stringify(msg);
@@ -121,7 +145,14 @@ const shown = () => {
 
 document.addEventListener("visibilitychange", shown);
 addEventListener("focus", shown);
-addEventListener("scroll", schedule, { passive: true, capture: true });
+// scrolling moves colours past the corners every frame: report once per frame, not 100ms after (stale corners)
+let scrollQueued = false;
+const onScroll = () => {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => { scrollQueued = false; report(); });
+};
+addEventListener("scroll", onScroll, { passive: true, capture: true });
 addEventListener("resize", schedule);
 addEventListener("load", schedule);
 document.addEventListener("DOMContentLoaded", schedule);

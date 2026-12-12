@@ -54,6 +54,16 @@ in {
     StandardErrorPath = "/tmp/squarecorners.log";
   };
 
+  # ring over the screen edge on the switch to workspace 1 or 2 (scripts/wsring.swift, built by home.nix)
+  launchd.user.agents.wsring.serviceConfig = {
+    ProgramArguments = [ "${home}/.local/bin/wsring" ];
+    RunAtLoad = true;
+    KeepAlive = true;
+    ProcessType = "Interactive";
+    StandardOutPath = "/tmp/wsring.log";
+    StandardErrorPath = "/tmp/wsring.log";
+  };
+
   services = {
     tailscale.enable = true;
 
