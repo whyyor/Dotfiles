@@ -205,11 +205,12 @@ vim.lsp.config.clangd = {
 	end,
 }
 
--- gopls owns Go formatting: gofumpt ruleset + organizeImports, no null-ls needed
+-- gopls owns Go formatting: plain gofmt + organizeImports, no null-ls needed
 vim.lsp.config.gopls = {
 	settings = {
 		gopls = {
-			gofumpt = true,
+			-- plain gofmt like the repos use; gofumpt re-wrapped untouched code on every save
+			gofumpt = false,
 			-- tuimessenger (mautrix) needs these to type-check; harmless for other projects
 			buildFlags = { "-tags=goolm,sqlite_fts5" },
 			staticcheck = true,
