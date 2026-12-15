@@ -23,14 +23,6 @@
         icon = ../../icons + "/iina.icns";
       }
       {
-        path = "/Applications/Slack.app";
-        icon = ../../icons + "/slack.icns";
-      }
-      {
-        path = "/Applications/Stremio.app";
-        icon = ../../icons + "/stremio.icns";
-      }
-      {
         path = "/Applications/Xcode.app";
         icon = ../../icons + "/xcode.icns";
       }
@@ -95,6 +87,9 @@
       "KeyboardShortcuts_useElementBasedNavigation" = ''{"carbonKeyCode":36,"carbonModifiers":6656}'';
       "KeyboardShortcuts_useGridBasedNavigation" = ''{"carbonKeyCode":49,"carbonModifiers":6656}'';
       "KeyboardShortcuts_useFreestyleNavigation" = false;
+    };
+    CustomUserPreferences."com.ameba.SwiftBar" = {
+      PluginDirectory = "/Users/${user}/.config/swiftbar";
     };
     CustomUserPreferences."com.colliderli.iina" = {
       useLegacyFullScreen = true;

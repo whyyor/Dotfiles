@@ -73,7 +73,6 @@
       "aldente"
       "ghostty"
       "flux-app"
-      "slack"
       "iina"
       "android-studio"
       # greedy: brew updates these since their own updaters are disabled
@@ -81,8 +80,6 @@
       { name = "zoom"; greedy = true; }
       "mongodb-compass"
       "stremio"
-      "obs"
-      "monitorcontrol"
       "karabiner-elements"
       "yt-music"
       "raspberry-pi-imager"
@@ -92,8 +89,8 @@
       "rex-app" # Rex self-updates (auto_updates), so not greedy
       "steam"
       "vorssaint"
-      "hopper-disassembler"
       "sst/tap/hex"
+      "swiftbar"
     ];
     onActivation = {
       cleanup = "zap";

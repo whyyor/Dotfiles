@@ -3,12 +3,10 @@
   "model": "anthropic/claude-opus-5-5",
   "mode": {
     "build": {
-      "prompt": "You are opencode"
+      "prompt": "You are opencode. Always open folders in yazi instead of finder"
     }
   },
-  "plugins": [
-    "@ex-machina/opencode-anthropic-auth@next"
-  ],
+  "plugins": ["@ex-machina/opencode-anthropic-auth@next"],
   "mcp": {
     "github": {
       "type": "remote",
@@ -33,10 +31,7 @@
     "servers": {
       "browse": {
         "type": "local",
-        "command": [
-          "/Users/whyyor/.local/bin/browse",
-          "mcp"
-        ],
+        "command": ["/Users/whyyor/.local/bin/browse", "mcp"],
         "cwd": "/Users/whyyor",
         "pool": true,
         "environment": {

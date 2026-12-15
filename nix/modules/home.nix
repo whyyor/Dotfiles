@@ -21,6 +21,25 @@ let
       --input-file="$state/session" --save-session="$state/session" \
       --save-session-interval=60
   '';
+
+  # rbw-agent is a background process, so macOS opens pinentry-mac behind the frontmost app: raise it once its window exists.
+  # exec keeps the PID ($$); the raiser's fds go to /dev/null so they never touch the Assuan pipe to rbw
+  pinentryFront = pkgs.writeShellScriptBin "pinentry-front" ''
+    pid=$$
+    (
+      for _ in $(/usr/bin/seq 100); do
+        /usr/bin/osascript -e "tell application \"System Events\" to tell (first process whose unix id is $pid)
+          if (count windows) > 0 then
+            set frontmost to true
+          else
+            error \"no window yet\"
+          end if
+        end tell" && exit 0
+        /bin/sleep 0.1
+      done
+    ) </dev/null >/dev/null 2>&1 &
+    exec ${lib.getExe pkgs.pinentry_mac} "$@"
+  '';
 in {
   home.stateVersion = "25.11";
 
@@ -43,6 +62,8 @@ in {
     "herdr-automatic-rename/config.sh".source = link "herdr/automatic-rename.sh";
     # init.lua (keys/actions) + theme file; app prefs live in modules/rex.nix
     "rex".source = link "rex";
+    # plugin folder; SwiftBar's PluginDirectory points here (system.nix)
+    "swiftbar".source = link "swiftbar";
   };
 
   home.file = {
@@ -175,7 +196,7 @@ in {
       email = "whyyor@gmail.com";
       base_url = "https://whyyor.tail859a87.ts.net";
       lock_timeout = 28800; # 8h
-      pinentry = pkgs.pinentry_mac;
+      pinentry = pinentryFront;
     };
   };
 

@@ -27,6 +27,16 @@ const destination = (text) => {
   return `${NEWTAB}?q=${encodeURIComponent(text)}`;
 };
 const closeBar = () => { bar.hidden = true; input.blur(); };
+
+// d, like Surfingkeys' d (surfingkeys.js closeTabSafe): a window's last tab closes the window when other windows
+// exist; the very last tab becomes a new tab instead of quitting the browser
+const closeTab = () => chrome.tabs.getCurrent(async (tab) => {
+  const all = await chrome.tabs.query({});
+  const lastInWindow = all.filter((t) => t.windowId === tab.windowId).length === 1;
+  const otherWindows = all.some((t) => t.windowId !== tab.windowId);
+  if (lastInWindow && !otherWindows) await chrome.tabs.create({ windowId: tab.windowId, url: NEWTAB });
+  chrome.tabs.remove(tab.id);
+});
 input.addEventListener("input", () => {
   if (mode !== ":") return;
   const q = input.value.trim().split(/\s+/)[0];
@@ -50,5 +60,5 @@ addEventListener("keydown", (e) => {
   if (!bar.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === ":" || e.key === "o" || e.key === "t") { e.preventDefault(); openBar(e.key); }
   else if (e.key === "b" || e.key === "H") history.length > 1 ? history.back() : go(NEWTAB);
-  else if (e.key === "d") chrome.tabs.getCurrent((tab) => chrome.tabs.remove(tab.id));
+  else if (e.key === "d") closeTab();
 });
