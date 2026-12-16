@@ -64,6 +64,8 @@ in {
     "rex".source = link "rex";
     # plugin folder; SwiftBar's PluginDirectory points here (system.nix)
     "swiftbar".source = link "swiftbar";
+    # break reminder settings (tools/blink); `blink reload` applies edits
+    "blink".source = link "blink";
   };
 
   home.file = {
@@ -137,6 +139,33 @@ in {
         run /usr/bin/swiftc -O "$src" -o "$bin"
         run /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.wsring" || true
       fi
+    '';
+
+    # LookAway's sounds for blink (licensed, personal use): copied out of the app, never committed (public repo)
+    blinkSounds = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      src=/Applications/LookAway.app/Contents/Resources
+      dst="$HOME/.local/share/blink/sounds"
+      if [ -d "$src" ] && [ ! -e "$dst/original-start.mp3" ]; then
+        run mkdir -p "$dst"
+        run cp "$src"/*.mp3 "$src"/*.wav "$dst"/
+      fi
+    '';
+
+    # blink: private repo (github.com/whyyor/blink) cloned into tools/blink (gitignored here), built on first
+    # install or when a source changed, then the agent (services.nix) is restarted
+    blink = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      dir="${dotfiles}/tools/blink"
+      bin="$dir/.build/release/blink"
+      if [ ! -d "$dir/.git" ]; then
+        GIT_SSH_COMMAND=/usr/bin/ssh run ${pkgs.git}/bin/git clone -q git@github.com:whyyor/blink.git "$dir" \
+          || echo "blink clone failed (ssh key / offline?)"
+      fi
+      if [ -x /usr/bin/swift ] && { [ ! -e "$bin" ] || [ -n "$(/usr/bin/find "$dir/Sources" "$dir/Package.swift" "$dir/Info.plist" -newer "$bin" -print -quit)" ]; }; then
+        run /usr/bin/env -C "$dir" /usr/bin/swift build -c release
+        run /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.blink" || true
+      fi
+      # wallpaper copy for the break screen, so blink never reads ~/Documents (TCC prompt)
+      [ -x "$bin" ] && run "$bin" wallpaper || true
     '';
 
     # noodle rewrites its config at runtime, so seed once instead of linking

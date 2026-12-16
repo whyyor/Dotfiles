@@ -19,9 +19,10 @@ func rgb(_ hex: Int) -> NSColor {
 
 enum Config {
     static let apps: [String: AppRule] = [
-        // toolbar measured from screen; fallback covers chrome:// pages, PDFs, new tab
+        // toolbar: the monokai-whyyor theme's frame and toolbar colour (helium/theme/manifest.json);
+        // fallback covers chrome:// pages, PDFs, new tab
         "net.imput.helium": AppRule(radius: 12, inset: 2,
-                                    source: .browser(toolbar: rgb(0x1F1F1F), fallback: rgb(0x1F1F1F))),
+                                    source: .browser(toolbar: rgb(0x0B0E13), fallback: rgb(0x1F1F1F))),
         // Rex theme background (rex/monokai-whyyor), drawn in sRGB like Rex does
         "com.superlogical.rex": AppRule(radius: 12, inset: 2, source: .fixed(rgb(0x0B0E13))),
     ]
@@ -35,7 +36,9 @@ enum Config {
     static let edgeDepth: CGFloat = 2.5
     static let browserNotification = Notification.Name("dev.whyyor.squarecorners.edges")
     static let debug = CommandLine.arguments.contains("--debug")
-    static let floatingFallback = CommandLine.arguments.contains("--floating")
+    // above every normal window: ordered just above their own window, a click in Helium raised it over them for a
+    // frame or two (a corner flash) until the next tick re-stacked them. --stacked for the old behaviour
+    static let floatingFallback = !CommandLine.arguments.contains("--stacked")
 
     static var usesCapture: Bool {
         apps.values.contains { if case .capture = $0.source { return true } else { return false } }

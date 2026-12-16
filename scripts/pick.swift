@@ -22,6 +22,9 @@ let pink = NSColor(srgbRed: 0xfd / 255, green: 0x68 / 255, blue: 0x83 / 255, alp
 var previousFocus: AXUIElement?
 // the app we opened over: switching away hides the picker, coming back to it shows it again
 let originPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
+let myPID = ProcessInfo.processInfo.processIdentifier
+// the picker itself becoming the active app (AeroSpace focusing it) is not leaving: it counts like the origin app
+func isHome(_ pid: pid_t?) -> Bool { pid == originPID || pid == myPID }
 if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.3)
@@ -38,7 +41,9 @@ if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier {
 }
 var currentPanel: NSPanel?
 var finishing = false
-func finish(_ code: Int32) -> Never {
+func note(_ s: String) { FileHandle.standardError.write("pick: \(s)\n".data(using: .utf8)!) }
+func finish(_ code: Int32, _ why: String = "") -> Never {
+    if !why.isEmpty { note("closing (\(code)): \(why)") }
     // hiding the panel makes it resign key, which would call finish(1) and lose the real exit code
     finishing = true
     currentPanel?.orderOut(nil)
@@ -202,7 +207,7 @@ final class Controller: NSObject, NSTextFieldDelegate, NSWindowDelegate {
             if inputMode { print(field.stringValue); finish(0) }
             guard list.selected < list.shown.count else { return true }
             print(list.shown[list.selected]); finish(0)
-        case #selector(NSResponder.cancelOperation(_:)): finish(1)
+        case #selector(NSResponder.cancelOperation(_:)): finish(1, "escape (\(NSApp.currentEvent.map { "key \($0.type == .keyDown ? Int($0.keyCode) : -1)" } ?? "no event"))")
         default: return false
         }
         return true
@@ -215,15 +220,24 @@ final class Controller: NSObject, NSTextFieldDelegate, NSWindowDelegate {
     }
 
     // clicking elsewhere cancels, but only once the panel has had focus (opening can briefly report a resign)
-    var hadKey = false, away = false
-    func windowDidBecomeKey(_ n: Notification) { hadKey = true }
-    // another app activating hides it until you come back (goAway, from the workspace observer); losing focus
-    // with no app switch within 0.5s is a click elsewhere in the same app: cancel, like Spotlight
+    var hadKey = false, away = false, clickedAway = false, reclaims = 0
+    func windowDidBecomeKey(_ n: Notification) { hadKey = true; clickedAway = false }
+    // another app activating hides it until you come back (goAway, from the workspace observer). Focus lost with no
+    // app switch: a real click elsewhere cancels, like Spotlight; anything else (Helium or a page taking focus back
+    // right after the picker opened, which closed it within a second) gets focus taken back instead
     func windowDidResignKey(_ n: Notification) {
+        note("resigned key; frontmost \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?")")
         guard hadKey && !finishing else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
             guard !finishing, !away, !panel.isKeyWindow else { return }
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == originPID { finish(1) } else { goAway() }
+            guard isHome(NSWorkspace.shared.frontmostApplication?.processIdentifier) else { return goAway() }
+            if clickedAway || reclaims >= 5 { finish(1, clickedAway ? "clicked elsewhere" : "focus taken 5 times") }
+            reclaims += 1
+            note("focus taken without a click, taking it back (\(reclaims))")
+            panel.orderFrontRegardless()
+            panel.makeKey()
+            panel.makeFirstResponder(field)
+            field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.count, length: 0)
         }
     }
     func goAway() {
@@ -297,10 +311,14 @@ NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
     default: return e
     }
 }
+// a click in another app's window (global monitors see only those): the one way focus loss cancels
+NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { _ in
+    controller.clickedAway = true
+}
 NSWorkspace.shared.notificationCenter.addObserver(
     forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
     let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-    if app?.processIdentifier == originPID { controller.comeBack() } else { controller.goAway() }
+    if isHome(app?.processIdentifier) { controller.comeBack() } else { controller.goAway() }
 }
 controller.panel.orderFrontRegardless()
 controller.panel.makeKey()

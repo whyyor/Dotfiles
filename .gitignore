@@ -12,3 +12,5 @@ result
 /karabiner/*.bak-*
 # LuaLS definitions for init.lua, cloned by nix/modules/rex.nix
 /rex/rex-types/
+# blink lives in its own private repo (github.com/whyyor/blink), cloned here by nix/modules/home.nix
+/tools/blink/

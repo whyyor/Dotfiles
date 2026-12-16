@@ -1,0 +1,56 @@
+// blink: 20-20-20 eye breaks (tools/blink). Every key is optional; `blink reload` applies edits.
+// durations: "20s", "5m", "1h30m" or plain seconds
+{
+  // every 20 min of real use, look 20 ft away for 20 s
+  "break": {
+    "every": "20m",
+    "duration": "20s",
+    "heads_up": "1m",          // island under the notch before the break (0 = off)
+    "heads_up_for": "10s",     // how long it stays before hiding itself
+    "countdown": "5s",         // 5-4-3-2-1 next to the cursor
+    "wait_for_typing": true,   // freeze the countdown while you type or drag
+  },
+  "long_break": { "every": 0, "duration": "5m", "lock": false },   // every: 0 = off (3 = every 3rd break)
+
+  // casual: esc anytime · balanced: esc after 5s · strict: only `blink skip`
+  "skip": "balanced",
+  "postpone": { "by": "5m", "max": 3, "options": ["1m", "5m", "15m"] },
+
+  // away from the keyboard: pause after 1m, count it as a break after 5m
+  "idle": { "pause": "1m", "reset": "5m" },
+
+  // these stop the timer completely until they end
+  "pause_when": {
+    "camera": true,
+    "microphone": true,        // any input device in use (incl. Hex dictation); see call_after
+    "screen_recording": true,
+    "fullscreen_video": true,  // front app playing video and filling the screen
+    "calendar": false,         // reads Calendar for meetings (asks for access); mic/camera already cover calls
+  },
+  "call_after": "0s",          // how long the mic must stay on to count as a call (0 = right away)
+
+  "nudges": { "blink": "15m", "posture": "30m", "water": "45m" },   // false to turn one off
+
+  // per event: "chime" (built-in jingle), a macOS sound like "Glass", a file path, or "none".
+  // LookAway's sounds are copied (not committed, this repo is public) to ~/.local/share/blink/sounds
+  // by home.nix; other packs there: bell, bubbles, flute, harp, piano, twinkle, whoosh (-start / -end)
+  "sound": true,
+  "sounds": {
+    "heads_up": "~/.local/share/blink/sounds/notification-break-reminder.wav",
+    "start": "~/.local/share/blink/sounds/original-start.mp3",
+    "end": "~/.local/share/blink/sounds/original-end.mp3",
+    "blink": "~/.local/share/blink/sounds/reminder-blink-1.wav",
+    "posture": "~/.local/share/blink/sounds/reminder-posture-1.wav",
+    "water": "~/.local/share/blink/sounds/bubble-pop.mp3",
+  },
+
+  // break-screen lines (LookAway's by default); night_messages show 11pm-5am
+  // "messages": ["Step back, recharge.", "..."],
+  // "night_messages": ["Working through the night? Legends only."],
+
+  "buttons": "links",          // heads-up actions: boxed | brackets | links | segmented
+  "accent": "#fafafa",         // Hex/OpenCode text_base white; monokai purple was #a8a9eb
+  "break_style": "island",     // island (pixel clock, floating) | classic (thin clock)
+  "corners": "square",         // square | round
+  "background": "blur",        // blur | wallpaper | solid
+}

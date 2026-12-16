@@ -168,8 +168,6 @@ automatically-unhide-macos-hidden-apps = false
     # terminal apps open in Rex via rapp (init.lua open_app); herdr versions: hnew/hgo, see git history
     ctrl-alt-shift-m = "exec-and-forget /Users/whyyor/.local/bin/rapp cmd=simtap match=simtap global=true"
     ctrl-alt-shift-u = ['exec-and-forget /usr/bin/notifyutil -p dev.whyyor.wsring.go.2 & /usr/bin/pgrep -x wsring >/dev/null || /opt/homebrew/bin/aerospace workspace 2', 'exec-and-forget open -a "Rex"']
-    ctrl-alt-shift-g = ['workspace 3', 'exec-and-forget open -a "sioyek"']
-    ctrl-alt-shift-w = ['workspace 3', 'exec-and-forget open -a "ExcalidrawZ"']
     ctrl-alt-shift-i = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=jellyfin-tui session=Music cwd=~/Music'
     ctrl-alt-shift-t = "exec-and-forget /Users/whyyor/.local/bin/rapp 'cmd=tuimessenger tui' session=Messages cwd=~/Library/Messages"
     ctrl-alt-shift-p = 'exec-and-forget /Users/whyyor/.local/bin/rapp cmd=noodle'

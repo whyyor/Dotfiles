@@ -25,8 +25,17 @@ let
     /usr/bin/swift build -c release
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.squarecorners"
   '';
+  # blink CLI (`blink`, `blink pause 30m` ...): the same binary the agent runs; built by home.nix
+  blinkBin = "${home}/Configration/tools/blink/.build/release/blink";
+  blink = pkgs.writeShellScriptBin "blink" ''exec "${blinkBin}" "$@"'';
+  blinkRebuild = pkgs.writeShellScriptBin "blink-rebuild" ''
+    set -e
+    cd ${home}/Configration/tools/blink
+    /usr/bin/swift build -c release
+    exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.blink"
+  '';
 in {
-  environment.systemPackages = [ ghosttyRefresh rexRefresh squarecornersRebuild ];
+  environment.systemPackages = [ ghosttyRefresh rexRefresh squarecornersRebuild blink blinkRebuild ];
 
   # worker lives in the repo (scripts/ghostty-refresh-worker); runs under launchd so it survives Ghostty dying
   launchd.user.agents.ghostty-refresh.serviceConfig = {
@@ -42,6 +51,16 @@ in {
     StartCalendarInterval = [ { Hour = 6; Minute = 5; } ];
     StandardOutPath = "/tmp/rex-refresh.log";
     StandardErrorPath = "/tmp/rex-refresh.log";
+  };
+
+  # 20-20-20 break reminder (tools/blink, replaces LookAway); "Quit blink" exits 0 and stays quit until next login
+  launchd.user.agents.blink.serviceConfig = {
+    ProgramArguments = [ blinkBin "daemon" ];
+    RunAtLoad = true;
+    KeepAlive = { SuccessfulExit = false; };
+    ProcessType = "Interactive";
+    StandardOutPath = "/tmp/blink.log";
+    StandardErrorPath = "/tmp/blink.log";
   };
 
   # square-corner overlays for Helium/Rex (tools/squarecorners); binary built in-repo via squarecorners-rebuild

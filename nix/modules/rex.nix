@@ -86,6 +86,8 @@ in {
     "Workspace.cursorShader" = "frozen";
     "Workspace.terminalFontName" = "JetBrainsMono Nerd Font Mono";
     "Workspace.terminalFontPointSize" = 17;
+    "Workspace.terminalFontStyle" = "Light";
+    "Workspace.terminalFontSmoothing" = true; # slightly thicker Light strokes, less glow on dark bg
     "Workspace.terminalCellHeightPercent" = 10;
     "Workspace.terminalAllowsLigatures" = true;
     "Workspace.terminalCursorStyle" = "underline";
@@ -97,6 +99,7 @@ in {
     "Workspace.terminalSmoothScrolling" = true;
     # no window transparency/blur: it never showed, and blur kept WindowServer busy (nvim lag)
     "Workspace.usesAdvancedCustomization" = false;
+    "Workspace.windowTransparencyPercent" = 0; # fully solid, no wallpaper bleed
     "Onboarding.firstRun" = "done";
     RexAppUpdateChannel = "snapshot";
   };

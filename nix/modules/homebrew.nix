@@ -72,7 +72,6 @@
       "android-platform-tools"
       "aldente"
       "ghostty"
-      "flux-app"
       "iina"
       "android-studio"
       # greedy: brew updates these since their own updaters are disabled
