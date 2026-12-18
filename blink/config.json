@@ -50,9 +50,6 @@
   // "messages": ["Step back, recharge.", "..."],
   // "night_messages": ["Working through the night? Legends only."],
 
-  "buttons": "links",          // heads-up actions: boxed | brackets | links | segmented
   "accent": "#fafafa",         // Hex/OpenCode text_base white; monokai purple was #a8a9eb
-  "break_style": "island",     // island (pixel clock, floating) | classic (thin clock)
-  "corners": "square",         // square | round
-  "background": "blur",        // blur | wallpaper | solid
+  "background": "solid",       // solid (Rex #0b0e13) | blur (your wallpaper) | wallpaper
 }
