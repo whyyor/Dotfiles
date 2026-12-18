@@ -77,6 +77,15 @@ in {
     "Library/Application Support/lazygit/config.yml".source = link "lazygit/config.yml";
     # only my theme; vi-mongo regenerates its built-in styles here
     "Library/Application Support/vi-mongo/styles/monokai-remastered.yaml".source = link "vi-mongo/styles/monokai-remastered.yaml";
+    # rea (Homebrew) with its Ghidra 12.1.4 + JDK 25 (shell.nix); only rea sees this JAVA_HOME, Android/Maven keep JDK 17
+    ".local/bin/rea" = {
+      executable = true;
+      text = ''
+        #!/bin/sh
+        export GHIDRA_INSTALL_DIR=/etc/rea/ghidra JAVA_HOME=/etc/rea/jdk25
+        exec /opt/homebrew/bin/rea "$@"
+      '';
+    };
     ".local/bin/t".source = link "scripts/t";
     ".local/bin/h".source = link "scripts/h";
     ".local/bin/hw".source = link "scripts/hw";

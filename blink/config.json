@@ -27,6 +27,8 @@
     "fullscreen_video": true,  // front app playing video and filling the screen
     "calendar": false,         // reads Calendar for meetings (asks for access); mic/camera already cover calls
   },
+  // mic use by these apps is dictation, not a call (bundle ids or app names); Hex is included by default
+  "dictation_apps": ["anomaly.hex", "Superwhisper", "Wispr Flow"],
   "call_after": "0s",          // how long the mic must stay on to count as a call (0 = right away)
 
   "nudges": { "blink": "15m", "posture": "30m", "water": "45m" },   // false to turn one off
