@@ -1,5 +1,6 @@
 #!/bin/zsh
-# usage: ddc up|down|mute: volume keys (karabiner/ddc_rule.json); BenQ speakers over DDC, else Mac volume; HUD via volosd
+# usage: ddc up|down|mute: volume keys (karabiner/ddc_rule.json); BenQ speakers over DDC with a HUD via volosd,
+# any other output gets the native volume key
 export PATH=/run/current-system/sw/bin:$HOME/.local/bin:$PATH
 step=6
 speaker="BenQ*"                       # output-device name pattern that has DDC speakers
@@ -7,16 +8,9 @@ cache=$HOME/.cache/ddc; mkdir -p $cache
 
 clamp() { (( $1 > 100 )) && echo 100 || { (( $1 < 0 )) && echo 0 || echo $1 } }
 
+# headphones, MacBook speakers, anything but the BenQ: the real volume key, so macOS handles it natively
 if [[ $(SwitchAudioSource -c -t output) != ${~speaker} ]]; then
-  read vol muted <<< "$(osascript -e 'tell (get volume settings) to return (output volume as text) & " " & output muted')"
-  case $1 in
-    up)   vol=$(clamp $(( vol + step ))); muted=false ;;
-    down) vol=$(clamp $(( vol - step ))); muted=false ;;
-    mute) [[ $muted == true ]] && muted=false || muted=true ;;
-  esac
-  osascript -e "set volume output volume $vol" -e "set volume output muted $muted"
-  volosd $vol ${${(M)muted:#true}:+muted}
-  exit
+  exec volosd key $1
 fi
 
 ddc() { repeat 5; do m1ddc "$@" 2>/dev/null && return; sleep 0.04; done; return 1 }  # BenQ DDC drops ~40% of back-to-back cmds
