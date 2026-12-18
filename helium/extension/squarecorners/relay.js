@@ -35,14 +35,15 @@ const knownShown = chrome.tabs.query({ active: true }).then((tabs) => {
   for (const t of tabs) if (!shownIn.has(t.windowId)) shownIn.set(t.windowId, t.id);
 }).catch(() => {});
 
-chrome.runtime.onMessage.addListener(async (msg, sender) => {
+// not an async listener: a returned promise counts as the reply, and this one (registered first) answered every
+// :block / :unblock with nothing before blocking.js could
+chrome.runtime.onMessage.addListener((msg, sender) => {
   if (!msg?.win) return;   // only edge reports (squarecorners/edges.js); other features share this extension
   const tab = sender.tab;
-  if (!tab) return send(msg);
+  if (!tab) return void send(msg);
   byTab.set(tab.id, msg);
   persist();
-  await knownShown;
-  if ((shownIn.get(tab.windowId) ?? tab.id) === tab.id) send(msg);
+  knownShown.then(() => { if ((shownIn.get(tab.windowId) ?? tab.id) === tab.id) send(msg); });
 });
 
 const showRemembered = async (tabId, windowId) => {

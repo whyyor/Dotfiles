@@ -127,6 +127,16 @@ in {
       fi
     '';
 
+    # volosd: native volume HUD for scripts/ddc (BenQ DDC speakers); same build-when-changed as fileclip
+    volosd = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      src="${dotfiles}/scripts/volosd.swift"
+      bin="$HOME/.local/bin/volosd"
+      if [ -f "$src" ] && [ -x /usr/bin/swiftc ] && [ "$src" -nt "$bin" -o ! -e "$bin" ]; then
+        run mkdir -p "$HOME/.local/bin"
+        run /usr/bin/swiftc -O "$src" -o "$bin"
+      fi
+    '';
+
     # Surfingkeys with a 15ms URL-bar delay instead of a hard-coded 200ms: latest from the Chrome Web Store, patched,
     # loaded unpacked from ~/.local/share/surfingkeys-patched; a no-op unless the store has a new version
     surfingkeysPatched = lib.hm.dag.entryAfter [ "linkGeneration" ] ''

@@ -1,0 +1,40 @@
+#!/bin/zsh
+# usage: ddc up|down|mute: volume keys (karabiner/ddc_rule.json); BenQ speakers over DDC, else Mac volume; HUD via volosd
+export PATH=/run/current-system/sw/bin:$HOME/.local/bin:$PATH
+step=6
+speaker="BenQ*"                       # output-device name pattern that has DDC speakers
+cache=$HOME/.cache/ddc; mkdir -p $cache
+
+clamp() { (( $1 > 100 )) && echo 100 || { (( $1 < 0 )) && echo 0 || echo $1 } }
+
+if [[ $(SwitchAudioSource -c -t output) != ${~speaker} ]]; then
+  read vol muted <<< "$(osascript -e 'tell (get volume settings) to return (output volume as text) & " " & output muted')"
+  case $1 in
+    up)   vol=$(clamp $(( vol + step ))); muted=false ;;
+    down) vol=$(clamp $(( vol - step ))); muted=false ;;
+    mute) [[ $muted == true ]] && muted=false || muted=true ;;
+  esac
+  osascript -e "set volume output volume $vol" -e "set volume output muted $muted"
+  volosd $vol ${${(M)muted:#true}:+muted}
+  exit
+fi
+
+ddc() { repeat 5; do m1ddc "$@" 2>/dev/null && return; sleep 0.04; done; return 1 }  # BenQ DDC drops ~40% of back-to-back cmds
+ids=(${(f)"$(m1ddc display list | sed -n 's/^\[\([0-9]*\)\].*/\1/p')"})
+(( ${#ids} )) || exit 0
+
+f=$cache/volume
+fresh=($f(Nmm-10))                     # non-empty only if cache modified < 10 min ago
+(( $#fresh )) && cur=$(<$f) || cur=$(ddc display $ids[1] get volume)
+[[ $cur == <-> ]] || exit 1
+
+case $1 in
+  up)   new=$(clamp $(( cur + step ))); rm -f $cache/muted ;;
+  down) new=$(clamp $(( cur - step ))); rm -f $cache/muted ;;
+  mute) if [[ -f $cache/muted ]]; then new=$(<$cache/muted); rm $cache/muted
+        else print $cur > $cache/muted; new=0; fi ;;
+esac
+
+volosd $new ${${(M)new:#0}:+muted} &    # show HUD immediately, DDC writes follow
+for i in $ids; do ddc display $i set volume $new >/dev/null; done
+print $new > $f

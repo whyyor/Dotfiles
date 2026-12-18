@@ -86,7 +86,7 @@ in {
     "Workspace.cursorShader" = "frozen";
     "Workspace.terminalFontName" = "JetBrainsMono Nerd Font Mono";
     "Workspace.terminalFontPointSize" = 17;
-    "Workspace.terminalFontStyle" = "Light";
+    "Workspace.terminalFontStyle" = "ExtraLight";
     "Workspace.terminalFontSmoothing" = true; # slightly thicker Light strokes, less glow on dark bg
     "Workspace.terminalCellHeightPercent" = 10;
     "Workspace.terminalAllowsLigatures" = true;

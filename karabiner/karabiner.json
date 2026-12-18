@@ -316,6 +316,77 @@
                                 "type": "basic"
                             }
                         ]
+                    },
+                    {
+                        "description": "Volume keys: BenQ speakers over DDC, else Mac volume, native HUD (scripts/ddc)",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "f10"
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/bin/zsh /Users/whyyor/Configration/scripts/ddc mute"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "consumer_key_code": "mute"
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/bin/zsh /Users/whyyor/Configration/scripts/ddc mute"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "f11"
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/bin/zsh /Users/whyyor/Configration/scripts/ddc down"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "consumer_key_code": "volume_decrement"
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/bin/zsh /Users/whyyor/Configration/scripts/ddc down"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "key_code": "f12"
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/bin/zsh /Users/whyyor/Configration/scripts/ddc up"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "from": {
+                                    "consumer_key_code": "volume_increment"
+                                },
+                                "to": [
+                                    {
+                                        "shell_command": "/bin/zsh /Users/whyyor/Configration/scripts/ddc up"
+                                    }
+                                ]
+                            }
+                        ]
                     }
                 ]
             },
