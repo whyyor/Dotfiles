@@ -12,8 +12,9 @@
   },
   "long_break": { "every": 0, "duration": "5m", "lock": false },   // every: 0 = off (3 = every 3rd break)
 
-  // casual: esc anytime · balanced: esc after 5s · strict: only `blink skip`
-  "skip": "balanced",
+  // casual: esc anytime · balanced: esc after 5s · strict: only `blink skip` · hardcore: no skip, postpone or pause
+  // (calls/recording/fullscreen video still hold breaks; emergency: blink skip --force)
+  "skip": "hardcore",
   "postpone": { "by": "5m", "max": 3, "options": ["1m", "5m", "15m"] },
 
   // away from the keyboard: pause after 1m, count it as a break after 5m
