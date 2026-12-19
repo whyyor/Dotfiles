@@ -52,5 +52,5 @@
   // "night_messages": ["Working through the night? Legends only."],
 
   "accent": "#fafafa",         // Hex/OpenCode text_base white; monokai purple was #a8a9eb
-  "background": "solid",       // solid (Rex #0b0e13) | blur (your wallpaper) | wallpaper
+  "background": "rain",        // rain (glyph rain on Rex #0b0e13) | solid | blur (your wallpaper) | wallpaper
 }
