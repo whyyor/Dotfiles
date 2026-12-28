@@ -97,14 +97,6 @@ in {
     ".local/bin/rapp".source = link "scripts/rapp";
     ".local/bin/msg".source = link "scripts/msg";
     ".local/bin/fdev".source = link "scripts/fdev";
-    # squarecorners: whyyor-browser-utils (helium/extension, squarecorners/) reaches the daemon via native messaging
-    "Library/Application Support/net.imput.helium/NativeMessagingHosts/dev.whyyor.squarecorners.json".text = builtins.toJSON {
-      name = "dev.whyyor.squarecorners";
-      description = "squarecorners edge colours";
-      path = "${dotfiles}/tools/squarecorners/.build/release/squarecorners";
-      type = "stdio";
-      allowed_origins = [ "chrome-extension://adneeniefnenfdndajmmjmpobphafidl/" ];
-    };
   };
 
   # imperative steps; each is guarded so repeat rebuilds are no-ops
@@ -151,14 +143,14 @@ in {
         "${pkgs.terminal-notifier}/Applications/terminal-notifier.app" "${dotfiles}/icons/bitwarden.png"
     '';
 
-    # wsring: hides the corner flash on the switch to workspace 1 or 2 (services.nix starts it)
-    wsring = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      src="${dotfiles}/scripts/wsring.swift"
-      bin="$HOME/.local/bin/wsring"
+    # edgecover: hides macOS's window outline at the screen edges (services.nix starts it)
+    edgecover = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      src="${dotfiles}/scripts/edgecover.swift"
+      bin="$HOME/.local/bin/edgecover"
       if [ -f "$src" ] && [ -x /usr/bin/swiftc ] && [ "$src" -nt "$bin" -o ! -e "$bin" ]; then
         run mkdir -p "$HOME/.local/bin"
         run /usr/bin/swiftc -O "$src" -o "$bin"
-        run /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.wsring" || true
+        run /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.edgecover" || true
       fi
     '';
 

@@ -2,10 +2,9 @@
   "manifest_version": 3,
   "name": "whyyor-browser-utils",
   "version": "1.0",
-  "description": "Square corners, loading pill, new tabs and site blocking for whyyor's Helium",
+  "description": "Loading pill, new tabs and site blocking for whyyor's Helium",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr0ExcMa6gsgXOLj6FlAbIKG2/uj8HXHrx77MpZKQVfpijKY0ZhThJquVTDL+otNosVcxNsJw/g2SZbcVNATcA2RT5hOw53cLT65HipJszDuM7GntxJQCYdpa+IQ9WMaAaFXJnfg4pKOerfbZ/ugqUL+JZnWQp7eKXbCClGM4iTAj/tO8aoSgKRlixdP9khJgLz9JHP0UhJMayzX3jVBet8+e2Xdtt6uKzK8f0fGasnwksPANYzhwpwjNBU6QwXh7lWn8bLKcTxOqcJBTazj+FcFm5Uifuc3y/wi9Wplnt9NmzcmkG8Ma64vqzMnJq46752c0iXZqXOpkMYc+PJLjUQIDAQAB",
   "permissions": [
-    "nativeMessaging",
     "tabs",
     "storage",
     "declarativeNetRequest",
@@ -19,16 +18,6 @@
     "type": "module"
   },
   "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "squarecorners/edges.js"
-      ],
-      "run_at": "document_start",
-      "all_frames": false
-    },
     {
       "matches": [
         "<all_urls>"

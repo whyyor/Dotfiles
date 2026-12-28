@@ -88,7 +88,7 @@
       "vorssaint"
       "whyyor/tap/hex-blood" # swap for the official cask once it exists
       "swiftbar"
-      "thaw" # menu bar hider, replaces Dozer (broken on macOS 27)
+      "hiddenbar" # menu bar hider, replaces Dozer (broken on macOS 27); not the App Store build, it can't hide there
     ];
     onActivation = {
       cleanup = "zap";

@@ -86,6 +86,8 @@
       NSConvolutionOverride1 = 0.01;  # windows, sheets, alerts
       NSConvolutionOverride2 = 0.01;  # panels
     };
+    # Siri off; its "Siri AI" process (com.apple.campo) stays, on macOS 27 it also runs Spotlight (cmd+space)
+    CustomUserPreferences."com.apple.assistant.support"."Assistant Enabled" = false;
     # Scoot (keyboard cursor): vi keys, hyper+Return element mode, hyper+Space grid mode
     CustomUserPreferences."com.mjrusso.Scoot" = {
       KeybindingMode = "vi";

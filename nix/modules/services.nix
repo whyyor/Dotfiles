@@ -18,13 +18,6 @@ let
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.rex-refresh"
   '';
 
-  # builds with Xcode's swift and restarts the agent; re-grant Screen Recording after rebuilds (ad-hoc signature changes)
-  squarecornersRebuild = pkgs.writeShellScriptBin "squarecorners-rebuild" ''
-    set -e
-    cd ${home}/Configration/tools/squarecorners
-    /usr/bin/swift build -c release
-    exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.squarecorners"
-  '';
   # blink CLI (`blink`, `blink pause 30m` ...): the same binary the agent runs; built by home.nix
   blinkBin = "${home}/Configration/tools/blink/.build/release/blink";
   blink = pkgs.writeShellScriptBin "blink" ''exec "${blinkBin}" "$@"'';
@@ -35,7 +28,7 @@ let
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.blink"
   '';
 in {
-  environment.systemPackages = [ ghosttyRefresh rexRefresh squarecornersRebuild blink blinkRebuild ];
+  environment.systemPackages = [ ghosttyRefresh rexRefresh blink blinkRebuild ];
 
   # worker lives in the repo (scripts/ghostty-refresh-worker); runs under launchd so it survives Ghostty dying
   launchd.user.agents.ghostty-refresh.serviceConfig = {
@@ -63,24 +56,14 @@ in {
     StandardErrorPath = "/tmp/blink.log";
   };
 
-  # square-corner overlays for Helium/Rex (tools/squarecorners); binary built in-repo via squarecorners-rebuild
-  launchd.user.agents.squarecorners.serviceConfig = {
-    ProgramArguments = [ "${home}/Configration/tools/squarecorners/.build/release/squarecorners" ];
+  # lines over the screen edges a window touches, hiding macOS's window outline (scripts/edgecover.swift, built by home.nix)
+  launchd.user.agents.edgecover.serviceConfig = {
+    ProgramArguments = [ "${home}/.local/bin/edgecover" ];
     RunAtLoad = true;
     KeepAlive = true;
     ProcessType = "Interactive";
-    StandardOutPath = "/tmp/squarecorners.log";
-    StandardErrorPath = "/tmp/squarecorners.log";
-  };
-
-  # ring over the screen edge on the switch to workspace 1 or 2 (scripts/wsring.swift, built by home.nix)
-  launchd.user.agents.wsring.serviceConfig = {
-    ProgramArguments = [ "${home}/.local/bin/wsring" ];
-    RunAtLoad = true;
-    KeepAlive = true;
-    ProcessType = "Interactive";
-    StandardOutPath = "/tmp/wsring.log";
-    StandardErrorPath = "/tmp/wsring.log";
+    StandardOutPath = "/tmp/edgecover.log";
+    StandardErrorPath = "/tmp/edgecover.log";
   };
 
   services = {

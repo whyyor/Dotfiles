@@ -1,5 +1,5 @@
 // A thin scroll indicator for the page, instead of the native scrollbar (hidden by noscrollbar.css): inset from the
-// right edge and clear of the top/bottom corners, so it never meets squarecorners' corners. Shows while scrolling
+// right edge and clear of the top/bottom corners, so it stays off the window's corners. Shows while scrolling
 (() => {
   if (window.top !== window || document.getElementById("whyyor-scrollbar")) return;
   const INSET = 3, END = 16, WIDTH = 4, MIN = 24;
