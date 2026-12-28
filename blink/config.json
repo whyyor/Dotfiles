@@ -35,8 +35,8 @@
   "nudges": { "blink": "15m", "posture": "30m", "water": "45m" },   // false to turn one off
 
   // per event: "chime" (built-in jingle), a macOS sound like "Glass", a file path, or "none".
-  // LookAway's sounds are copied (not committed, this repo is public) to ~/.local/share/blink/sounds
-  // by home.nix; other packs there: bell, bubbles, flute, harp, piano, twinkle, whoosh (-start / -end)
+  // LookAway's sounds live only on this Mac (licensed, this repo is public) in ~/.local/share/blink/sounds;
+  // other packs there: bell, bubbles, flute, harp, piano, twinkle, whoosh (-start / -end)
   "sound": true,
   "sounds": {
     "heads_up": "~/.local/share/blink/sounds/notification-break-reminder.wav",

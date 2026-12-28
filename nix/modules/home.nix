@@ -62,8 +62,6 @@ in {
     "herdr-automatic-rename/config.sh".source = link "herdr/automatic-rename.sh";
     # init.lua (keys/actions) + theme file; app prefs live in modules/rex.nix
     "rex".source = link "rex";
-    # plugin folder; SwiftBar's PluginDirectory points here (system.nix)
-    "swiftbar".source = link "swiftbar";
     # break reminder settings (tools/blink); `blink reload` applies edits
     "blink".source = link "blink";
   };
@@ -173,16 +171,6 @@ in {
       run /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
         '<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array><key>type</key><string>standard</string></dict></dict>'
       run /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || true
-    '';
-
-    # LookAway's sounds for blink (licensed, personal use): copied out of the app, never committed (public repo)
-    blinkSounds = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      src=/Applications/LookAway.app/Contents/Resources
-      dst="$HOME/.local/share/blink/sounds"
-      if [ -d "$src" ] && [ ! -e "$dst/original-start.mp3" ]; then
-        run mkdir -p "$dst"
-        run cp "$src"/*.mp3 "$src"/*.wav "$dst"/
-      fi
     '';
 
     # blink: private repo (github.com/whyyor/blink) cloned into tools/blink (gitignored here), built on first

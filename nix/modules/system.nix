@@ -77,9 +77,6 @@
       "KeyboardShortcuts_useGridBasedNavigation" = ''{"carbonKeyCode":49,"carbonModifiers":6656}'';
       "KeyboardShortcuts_useFreestyleNavigation" = false;
     };
-    CustomUserPreferences."com.ameba.SwiftBar" = {
-      PluginDirectory = "/Users/${user}/.config/swiftbar";
-    };
     CustomUserPreferences."com.colliderli.iina" = {
       useLegacyFullScreen = true;
       currentInputConfigName = "mpv Default";
