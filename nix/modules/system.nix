@@ -63,6 +63,7 @@
     finder.QuitMenuItem = true;
     finder.AppleShowAllFiles = true;
     universalaccess.reduceMotion = false;
+    universalaccess.reduceTransparency = true; # no Liquid Glass see-through (showed up in Rex on macOS 27)
     loginwindow.GuestEnabled = false;
     NSGlobalDomain = {
       AppleShowAllExtensions = true;
@@ -79,6 +80,11 @@
     trackpad = {
       Clicking = true;
       TrackpadThreeFingerDrag = true;
+    };
+    # square window corners (macOS 26.5+): 0 is ignored, apps read it at launch
+    CustomUserPreferences.NSGlobalDomain = {
+      NSConvolutionOverride1 = 0.01;  # windows, sheets, alerts
+      NSConvolutionOverride2 = 0.01;  # panels
     };
     # Scoot (keyboard cursor): vi keys, hyper+Return element mode, hyper+Space grid mode
     CustomUserPreferences."com.mjrusso.Scoot" = {
