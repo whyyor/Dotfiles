@@ -7,7 +7,7 @@ import notify
 
 let color = NSColor(srgbRed: 11 / 255, green: 14 / 255, blue: 19 / 255, alpha: 1)   // Rex background, #0b0e13
 let line: CGFloat = 1
-let bottomLine: CGFloat = 2   // windows stop 1pt short of the bottom, so cover that gap too
+let edgeLine: CGFloat = 2   // top and bottom: windows can sit 1pt short of the edge, so cover that gap too
 
 struct Strip { let window: NSWindow; let area: CGRect; let touches: (CGRect) -> Bool }
 var strips: [Strip] = []
@@ -35,8 +35,8 @@ func build() {
         // window list coordinates start at the top left of the primary screen
         let q = CGRect(x: a.minX, y: primaryHeight - a.maxY, width: a.width, height: a.height)
         return [
-            Strip(window: makeWindow(NSRect(x: a.minX, y: a.maxY - line, width: a.width, height: line)), area: q) { abs($0.minY - q.minY) <= 2 },
-            Strip(window: makeWindow(NSRect(x: a.minX, y: a.minY, width: a.width, height: bottomLine)), area: q) { abs($0.maxY - q.maxY) <= 2 },
+            Strip(window: makeWindow(NSRect(x: a.minX, y: a.maxY - edgeLine, width: a.width, height: edgeLine)), area: q) { abs($0.minY - q.minY) <= 2 },
+            Strip(window: makeWindow(NSRect(x: a.minX, y: a.minY, width: a.width, height: edgeLine)), area: q) { abs($0.maxY - q.maxY) <= 2 },
             Strip(window: makeWindow(NSRect(x: a.minX, y: a.minY, width: line, height: a.height)), area: q) { abs($0.minX - q.minX) <= 2 },
             Strip(window: makeWindow(NSRect(x: a.maxX - line, y: a.minY, width: line, height: a.height)), area: q) { abs($0.maxX - q.maxX) <= 2 },
         ]
