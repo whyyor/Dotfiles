@@ -126,15 +126,20 @@ in {
 
   launchd.daemons.tailscaled.serviceConfig.KeepAlive = true;
 
-  # com.apple.campo is Siri AI + the Spotlight window (pop replaces it): SIP blocks stopping it, so it can only stay off from the next login
   # updaters nix doesn't own; launchd remembers "disabled" even when the app rewrites its plists
   system.activationScripts.postActivation.text = ''
     launchctl bootout system/us.zoom.ZoomDaemon 2>/dev/null || true
     launchctl disable system/us.zoom.ZoomDaemon
     uid=$(id -u ${user})
-    for label in us.zoom.updater us.zoom.updater.login.check com.microsoft.teams2.agent com.apple.campo; do
+    for label in us.zoom.updater us.zoom.updater.login.check com.microsoft.teams2.agent; do
       launchctl bootout "gui/$uid/$label" 2>/dev/null || true
       launchctl disable "gui/$uid/$label"
     done
+
+    # Siri AI off from the next restart; macOS runs the smaller old Spotlight instead (undo: remove these lines, delete the plist, restart)
+    flags=/Library/Preferences/FeatureFlags/Domain
+    mkdir -p "$flags"
+    /usr/bin/defaults write "$flags/IntelligenceFlow.plist" Campo -dict Enabled -bool false
+    chmod 644 "$flags/IntelligenceFlow.plist"
   '';
 }
