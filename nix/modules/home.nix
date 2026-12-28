@@ -154,6 +154,27 @@ in {
       fi
     '';
 
+    # pop: app launcher (github.com/whyyor/pop) cloned into tools/pop (gitignored here); services.nix starts it
+    pop = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      dir="${dotfiles}/tools/pop"
+      bin="$HOME/.local/bin/pop"
+      if [ ! -d "$dir/.git" ]; then
+        run ${pkgs.git}/bin/git clone -q https://github.com/whyyor/pop.git "$dir" || echo "pop clone failed (offline?)"
+      fi
+      if [ -f "$dir/pop.swift" ] && [ -x /usr/bin/swiftc ] && { [ ! -e "$bin" ] || [ "$dir/pop.swift" -nt "$bin" ]; }; then
+        run mkdir -p "$HOME/.local/bin"
+        run /usr/bin/swiftc -O "$dir/pop.swift" -o "$bin"
+        run /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.pop" || true
+      fi
+    '';
+
+    # cmd+space belongs to pop: turn off Spotlight's shortcut (64); -dict-add keeps the other shortcuts
+    spotlightShortcut = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      run /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
+        '<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>1048576</integer></array><key>type</key><string>standard</string></dict></dict>'
+      run /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || true
+    '';
+
     # LookAway's sounds for blink (licensed, personal use): copied out of the app, never committed (public repo)
     blinkSounds = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       src=/Applications/LookAway.app/Contents/Resources

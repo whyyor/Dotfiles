@@ -14,3 +14,5 @@ result
 /rex/rex-types/
 # blink lives in its own private repo (github.com/whyyor/blink), cloned here by nix/modules/home.nix
 /tools/blink/
+# pop: public repo (github.com/whyyor/pop), cloned the same way
+/tools/pop/
