@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # hyper-key entry for Rex: bring Rex forward, then run init.lua's open_app action
 # usage: rapp cmd=yazi | rapp cmd=simtap match=simtap global=true | rapp cmd=jellyfin-tui session=Music cwd=~/Music
+#        rapp dir=~/Projects/x (the session named after that folder, created if needed)
 
 set -uo pipefail
 
@@ -13,10 +14,13 @@ rex="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
 # once the pane is gone, `rex do` refuses with "block target default is ambiguous"
 unset REX_BLOCK REX_SESSION REX_CLIENT
 
+action=open_app
+[[ ${1:-} == dir=* ]] && action=open_project
+
 open -a Rex
 
 # each app restart leaves its old connection behind as "lost", so target the live app explicitly
 client=$("$rex" client ls --json 2>/dev/null |
     jq -r '[.clients[] | select(.info.kind == "app" and .connection_state == "connected")] | last | .client_id // empty')
 
-exec "$rex" ${client:+-C "$client"} do open_app "$@"
+exec "$rex" ${client:+-C "$client"} do "$action" "$@"

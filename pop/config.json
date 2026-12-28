@@ -1,0 +1,12 @@
+{
+  "projects": ["~/Projects"],
+  "openProject": ["~/.local/bin/rapp", "dir={dir}"],
+  "links": {
+    "gh": ["GitHub", "https://github.com/search?q={q}"],
+    "g": ["Google", "https://www.google.com/search?q={q}"],
+    "yt": ["YouTube", "https://www.youtube.com/results?search_query={q}"],
+    "npm": ["npm", "https://www.npmjs.com/search?q={q}"],
+    "nix": ["Nix packages", "https://search.nixos.org/packages?query={q}"],
+    "so": ["Stack Overflow", "https://stackoverflow.com/search?q={q}"]
+  }
+}

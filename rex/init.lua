@@ -115,6 +115,14 @@ local function open_folder(dir)
   rex.client.queue("session.select", { session_id = s.session_id })
 end
 
+-- pop (tools/pop) opens a project here: rapp dir=/path
+rex.action{
+  name  = "open_project",
+  title = "Open Project",
+  args  = { dir = "string" },
+  run   = function(ctx, args) open_folder(args.dir) end,
+}
+
 rex.action{
   name  = "sessionizer",
   title = "Open Folder as Session…",

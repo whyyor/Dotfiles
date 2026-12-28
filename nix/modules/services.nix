@@ -97,6 +97,7 @@ in {
   # app launcher on cmd+space (tools/pop, built by home.nix)
   launchd.user.agents.pop.serviceConfig = {
     ProgramArguments = [ "${home}/.local/bin/pop" "daemon" ];
+    EnvironmentVariables.POP_CONFIG = "${home}/Configration/pop/config.json";
     EnvironmentVariables.POP_ICONS = "${home}/Configration/icons";  # same icons as icons.nix
     RunAtLoad = true;
     KeepAlive = true;
