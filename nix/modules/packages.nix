@@ -29,6 +29,7 @@
     pkgs.switchaudio-osx # SwitchAudioSource: current output device, used by scripts/ddc
     pkgs.bitwarden-cli # bw: saves/edits for bw-fill.sh (rbw can't write to Vaultwarden ≥1.37.1, doy/rbw#385)
     inputs.opengh.packages.${pkgs.stdenv.hostPlatform.system}.opengh
+    (pkgs.callPackage ../pkgs/opencode-native.nix { }) # swap for brew once a formula exists
   ];
 
   fonts.packages = [

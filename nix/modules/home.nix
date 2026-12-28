@@ -86,6 +86,8 @@ in {
         exec /opt/homebrew/bin/rea "$@"
       '';
     };
+    # not brew: the formula pulls in brew's node, which would shadow the one from n
+    ".local/bin/lazyhub".source = link "scripts/lazyhub";
     ".local/bin/t".source = link "scripts/t";
     ".local/bin/h".source = link "scripts/h";
     ".local/bin/hw".source = link "scripts/hw";
@@ -195,6 +197,14 @@ in {
       fi
     '';
 
+    # lazyhub rewrites its config and keeps logs/sockets beside it, so seed once instead of linking
+    lazyhubConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      if [ ! -f "$HOME/.config/lazyhub/lazyhub.toml" ]; then
+        run mkdir -p "$HOME/.config/lazyhub"
+        run install -m 600 "${dotfiles}/lazyhub/lazyhub.toml" "$HOME/.config/lazyhub/lazyhub.toml"
+      fi
+    '';
+
     # vi-mongo stores connection creds here, so seed once and only force start page + theme
     viMongoConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       cfg="$HOME/Library/Application Support/vi-mongo/config.yaml"
@@ -223,15 +233,6 @@ in {
         run env PATH="${lib.makeBinPath [ pkgs.git ]}:$PATH" ${pkgs.herdr}/bin/herdr plugin install \
           qu8n/herdr-automatic-rename --ref 31406e377d3c0b5b29ad3e4ff031bdcffe08d12d --yes \
           || echo "herdr-automatic-rename install failed (offline?)"
-      fi
-    '';
-
-    # no nix/brew package exists; run the preview installer only when the binary is missing
-    opencodeNative = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      if [ ! -x "$HOME/.local/bin/opencode-native" ]; then
-        run env PATH="${lib.makeBinPath (with pkgs; [ curl gnutar gawk gnugrep gnused coreutils bash ])}:/usr/bin:/bin" \
-          bash -c 'curl -fsSL https://raw.githubusercontent.com/simonklee/opencode-native-preview/main/install.sh | bash' \
-          || echo "opencode-native install failed (offline?)"
       fi
     '';
   };

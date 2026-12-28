@@ -1,0 +1,5 @@
+#!/bin/sh
+# my fork (viewed files + sticky tree) when it is built, else the pinned upstream release
+fork="$HOME/Projects/lazyhub/dist/lazyhub.js"
+[ -f "$fork" ] && exec node "$fork" "$@"
+exec npx --yes lazyhub@27.0.3 "$@"

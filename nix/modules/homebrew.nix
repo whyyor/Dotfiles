@@ -13,7 +13,7 @@
       "openai-whisper"
       "jq"
       "md2pdf"
-      "opencode"
+      "sst/tap/opencode-v2"
       "go"
       "yarn"
       "maven"
@@ -43,7 +43,6 @@
       "whyyor/tap/tuimessenger"
       "kaushalvivek/tap/hn"
       "walavave/tap/trash-cli"
-      "melqtx/tap/tork"
       "mobai-app/tap/simslim"
       "cameroncooke/axe/axe"
       "kopecmaciej/vi-mongo/vi-mongo"
@@ -60,7 +59,6 @@
       { name = "dungngminh/simutil"; trusted = true; }
       { name = "whyyor/tap"; trusted = true; }
       { name = "walavave/tap"; trusted = true; }
-      { name = "melqtx/tap"; trusted = true; }
       { name = "mobai-app/tap"; trusted = true; }
       { name = "cameroncooke/axe"; trusted = true; }
       { name = "kopecmaciej/vi-mongo"; trusted = true; }
@@ -88,7 +86,7 @@
       "rex-app" # Rex self-updates (auto_updates), so not greedy
       "steam"
       "vorssaint"
-      "sst/tap/hex"
+      "whyyor/tap/hex-blood" # swap for the official cask once it exists
       "swiftbar"
     ];
     onActivation = {

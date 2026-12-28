@@ -1,0 +1,16 @@
+[theme]
+name = "monokai-pro" # my fork only: same colours as tuicr
+
+[app]
+default_pane = "queue"
+mouse = true
+
+[editor]
+command = "custom"
+custom_command = "nvim"
+
+[diff]
+file_tree = true # my fork only: sidebar open from the start
+
+[features.prs]
+default_scope = "all" # mine | reviewing | all
