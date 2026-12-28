@@ -67,7 +67,7 @@ in {
     "Workspace.paneDensity" = "compact";
     "Workspace.paneHeaderVisibility" = "never";
     "Workspace.showsPaneHeaders" = false;
-    "Workspace.interfaceStyle" = "blendTheme"; # Classic + theme tint: weaker fade under the revealed toolbar (plain classic was grayer)
+    "Workspace.interfaceStyle" = "useTheme"; # Classic + theme tint (blendTheme is Glass + tint, grayer tab strip)
     "Workspace.appearance" = "dark";
     "Workspace.showsSpecularHighlights" = false;
     "Workspace.tabIconTintMode" = "off";
