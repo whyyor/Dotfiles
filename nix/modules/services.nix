@@ -1,4 +1,4 @@
-{ pkgs, home, user, ... }:
+{ lib, pkgs, home, user, ... }:
 let
   # manual trigger: asks launchd to run the worker, so it's safe to call from inside Ghostty
   ghosttyRefresh = pkgs.writeShellScriptBin "ghostty-refresh" ''
@@ -27,8 +27,36 @@ let
     /usr/bin/swift build -c release
     exec /bin/launchctl kickstart -k "gui/$(/usr/bin/id -u)/org.nixos.blink"
   '';
+
+  # Redis + Postgres on demand instead of at login
+  devdb = pkgs.writeShellScriptBin "devdb" ''
+    pg="gui/$(/usr/bin/id -u)/org.nixos.postgresql"
+    port() { /usr/bin/nc -z 127.0.0.1 "$1" 2>/dev/null && echo up || echo down; }
+    case "''${1:-status}" in
+      up)
+        /bin/launchctl kickstart "$pg"
+        [ "$(port 6379)" = up ] || /opt/homebrew/bin/brew services run redis
+        for _ in 1 2 3 4 5 6 7 8 9 10; do
+          [ "$(port 5432)$(port 6379)" = upup ] && break
+          /bin/sleep 0.5
+        done ;;
+      down)
+        /bin/launchctl kill INT "$pg" 2>/dev/null   # INT: Postgres disconnects clients and shuts down cleanly
+        [ "$(port 6379)" = down ] || /opt/homebrew/bin/brew services stop redis
+        /bin/sleep 1 ;;
+      status) ;;
+      *) echo "usage: devdb [up|down|status]"; exit 1 ;;
+    esac
+    echo "postgres $(port 5432) · redis $(port 6379)"
+  '';
 in {
-  environment.systemPackages = [ ghosttyRefresh rexRefresh blink blinkRebuild ];
+  environment.systemPackages = [ ghosttyRefresh rexRefresh blink blinkRebuild devdb ];
+
+  # started by `devdb up`, not at login
+  launchd.user.agents.postgresql.serviceConfig = {
+    RunAtLoad = lib.mkForce false;
+    KeepAlive = lib.mkForce false;
+  };
 
   # worker lives in the repo (scripts/ghostty-refresh-worker); runs under launchd so it survives Ghostty dying
   launchd.user.agents.ghostty-refresh.serviceConfig = {

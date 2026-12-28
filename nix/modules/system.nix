@@ -65,6 +65,9 @@
     universalaccess.reduceMotion = false;
     universalaccess.reduceTransparency = true; # no Liquid Glass see-through (showed up in Rex on macOS 27)
     loginwindow.GuestEnabled = false;
+    WindowManager.StandardHideWidgets = true;      # no widgets on the desktop
+    WindowManager.StageManagerHideWidgets = true;
+    CustomUserPreferences."com.apple.AdLib".allowApplePersonalizedAdvertising = false;
     NSGlobalDomain = {
       AppleShowAllExtensions = true;
       ApplePressAndHoldEnabled = false;
