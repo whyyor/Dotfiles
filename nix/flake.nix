@@ -6,7 +6,6 @@
     nix-darwin.url = "github:LnL7/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     nix-homebrew.url = "github:zhaofengli-wip/nix-homebrew";
-    darwin-custom-icons.url = "github:ryanccn/nix-darwin-custom-icons";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     opengh.url = "github:leohenon/opengh";
@@ -14,7 +13,7 @@
     # nix-homebrew.url = "git+https://github.com/zhaofengli/nix-homebrew?ref=refs/pull/71/merge";
   };
 
-  outputs = inputs@{ self, nix-darwin, nixpkgs, nix-homebrew, darwin-custom-icons, home-manager, opengh }:
+  outputs = inputs@{ self, nix-darwin, nixpkgs, nix-homebrew, home-manager, opengh }:
   let
     # the only machine-specific values; flakes eval purely, so these can't be auto-detected
     user = "whyyor";
@@ -32,11 +31,11 @@
         ./modules/homebrew.nix
         ./modules/services.nix
         ./modules/system.nix
+        ./modules/icons.nix
         ./modules/shell.nix
         ./modules/spark-server.nix
         ./modules/rex.nix
         nix-homebrew.darwinModules.nix-homebrew
-        darwin-custom-icons.darwinModules.default
         home-manager.darwinModules.home-manager
         {
           users.users.${user}.home = home;

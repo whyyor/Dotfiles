@@ -7,28 +7,6 @@
     fi
   '';
 
-  environment.customIcons = {
-    enable = true;
-    icons = [
-      {
-        path = "/Applications/Helium.app";
-        icon = ../../icons + "/helium.icns";
-      }
-      {
-        path = "/Applications/Rex.app";
-        icon = ../../icons + "/rex.icns";
-      }
-      {
-        path = "/Applications/IINA.app";
-        icon = ../../icons + "/iina.icns";
-      }
-      {
-        path = "/Applications/Xcode.app";
-        icon = ../../icons + "/xcode.icns";
-      }
-    ];
-  };
-
   system.activationScripts.applications.text = let
     env = pkgs.buildEnv {
       name = "system-applications";
