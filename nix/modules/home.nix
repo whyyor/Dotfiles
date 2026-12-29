@@ -84,8 +84,6 @@ in {
         exec /opt/homebrew/bin/rea "$@"
       '';
     };
-    # not brew: the formula pulls in brew's node, which would shadow the one from n
-    ".local/bin/lazyhub".source = link "scripts/lazyhub";
     ".local/bin/t".source = link "scripts/t";
     ".local/bin/h".source = link "scripts/h";
     ".local/bin/hw".source = link "scripts/hw";
@@ -190,19 +188,27 @@ in {
       [ -x "$bin" ] && run "$bin" wallpaper || true
     '';
 
+    # lazyglance: GitHub in the terminal, private repo (github.com/whyyor/lazyglance) in ~/Projects, built when its
+    # source changed; needs an ssh key to clone and `gh auth login` to run, and neither stops a rebuild
+    lazyglance = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      dir="$HOME/Projects/lazyglance"
+      bin="$HOME/.local/bin/lazyglance"
+      if [ ! -d "$dir/.git" ]; then
+        run mkdir -p "$HOME/Projects"
+        GIT_SSH_COMMAND="/usr/bin/ssh -o BatchMode=yes" run ${pkgs.git}/bin/git clone -q git@github.com:whyyor/lazyglance.git "$dir" \
+          || echo "lazyglance clone failed (ssh key / offline?)"
+      fi
+      if [ -f "$dir/go.mod" ] && { [ ! -e "$bin" ] || [ -n "$(/usr/bin/find "$dir/cmd" "$dir/internal" "$dir/go.mod" "$dir/go.sum" -newer "$bin" -print -quit)" ]; }; then
+        run /usr/bin/env PATH="${lib.makeBinPath [ pkgs.go pkgs.git ]}:/usr/bin:/bin" /usr/bin/make -s -C "$dir" install \
+          || echo "lazyglance build failed"
+      fi
+    '';
+
     # noodle rewrites its config at runtime, so seed once instead of linking
     noodleConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -f "$HOME/.config/noodle/config.yml" ]; then
         run mkdir -p "$HOME/.config/noodle"
         run cp "${dotfiles}/noodle/config.yml" "$HOME/.config/noodle/config.yml"
-      fi
-    '';
-
-    # lazyhub rewrites its config and keeps logs/sockets beside it, so seed once instead of linking
-    lazyhubConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      if [ ! -f "$HOME/.config/lazyhub/lazyhub.toml" ]; then
-        run mkdir -p "$HOME/.config/lazyhub"
-        run install -m 600 "${dotfiles}/lazyhub/lazyhub.toml" "$HOME/.config/lazyhub/lazyhub.toml"
       fi
     '';
 

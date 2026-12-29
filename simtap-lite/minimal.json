@@ -1,0 +1,6 @@
+{
+  "name": "simtap-lite-minimal",
+  "description": "UI work only: no push, StoreKit, universal links, iCloud or Siri",
+  "except": [],
+  "keep": []
+}
