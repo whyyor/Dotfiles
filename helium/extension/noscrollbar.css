@@ -1,3 +1,0 @@
-/* No scrollbars: macOS fades them in over the page's right edge while scrolling; scrollbar.js draws a thin one */
-* { scrollbar-width: none !important; }
-::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
