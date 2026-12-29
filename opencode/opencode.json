@@ -37,6 +37,13 @@
         "environment": {
           "OPENCODE_BROWSER_RUNTIME": "auto-update"
         }
+      },
+      "lazyglance": {
+        "type": "local",
+        "command": [
+          "/Users/whyyor/.local/bin/lazyglance",
+          "mcp"
+        ]
       }
     }
   }
