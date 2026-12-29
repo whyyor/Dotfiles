@@ -1,7 +1,7 @@
 // Loading pill for every page, drawn from the very start of the page (was in surfingkeys.js)
 // Deta/Zen style (rasyidrafi/zen-deta-loading-bar): pulses 20px <-> 120px while loading; full loads via load,
 // in-page navigations via the Navigation API; shadow root so site CSS cannot touch it; top frame only
-if (window === top) {
+if (window === top && document instanceof HTMLDocument) {  // raw XML/SVG pages have no .style or .dataset
   document.querySelectorAll("[data-whyyor-pill]").forEach((n) => n.remove());
   const barHost = document.createElement("div");
   barHost.dataset.whyyorPill = "";
